@@ -4,9 +4,10 @@
 
 ## 一句话
 
-协议层已闭环：fake 后端从枚举、渲染、原子提交、`SIGKILL`、恢复到合并全部跑通，
-42 个测试通过（含 6 轮真实 `kill -9` 进程组的恢复一致性）。
-**真实 pbrt 渲染、E1 tile 一致性、成本模型实测、演示图都还没跑，因为云端盒子还没接入。**
+协议层已闭环，并且**已在本机用真 pbrt 验证了地基**：E1 tile 与参考 crop 逐位相同、
+真实 `kill -9` 后 sha256 与干净运行相同、部分交付后续跑也逐位一致。
+47 个测试通过（其中 2 个 E1 需要真 pbrt，本机已跑过）。
+**还差：目标机（5090 + Ubuntu）上的性能参数、512+ spp 成品图、R(k) 模型实测。**
 
 ## 已完成
 
@@ -15,7 +16,12 @@
 | spec → 唯一任务集合（s-major、seed 策略、内容 hash） | `daqs/spec.py`，`tests/test_spec.py` |
 | 原子写 + 先图后 JSON 的提交标记 | `daqs/paths.py`，`tests/test_paths.py` |
 | fake 后端（解析图 + 种子噪声，可调速） | `daqs/backends.py` |
-| pbrt 后端（`--pixelbounds`、cwd、超时、重试、尺寸校验） | `daqs/backends.py`（未在真 pbrt 上跑过） |
+| pbrt 后端（`--pixelbounds`、cwd、超时、重试、尺寸校验） | `daqs/backends.py`；桩测试 + 本机真 pbrt 端到端 |
+| **E1：tile 与全帧逐位一致** | 真 pbrt `max diff = 0`，见下 |
+| 真 pbrt 全流程（8 chunks、coverage 100%） | `runs/pbrt_smoke`（已 gitignore） |
+| 真 pbrt 被 kill 后 sha256 一致 | `runs/preemptions/*.jsonl`，4 kills |
+| 部分交付（exit 2）→ 续跑（exit 0）后逐位一致 | 8 chunks 小图 |
+| 1920×1080 全帧预览（8 spp，96 tiles，无可见接缝） | `results/demo/preview_1920x1080_spp0008_c00096.png` |
 | 合并 `Σ(spp·img)/Σspp`、halo 重叠、coverage、名义 spp | `daqs/merge.py`，`tests/test_merge.py` |
 | 增量质量快照（按完整轮次切） | `daqs/merge.py`，smoke 输出 4 档 PSNR 递增 |
 | 恢复与幂等：kill 后 sha256 与干净运行一致 | `tests/test_chaos.py` |
@@ -32,17 +38,37 @@
 
 | 项 | 值 | 说明 |
 |---|---|---|
-| 测试 | 42 passed, 2 skipped | skip 的是需要 pbrt 的 E1 |
+| 测试 | 默认 47 passed / 2 skipped；带 `PBRT_BIN` 时 49 passed | skip 的两个 E1 需要真 pbrt |
 | fake 全流程 | 48 chunks / 0.2 s, ~300 chunk/s | 无渲染开销，仅协议 |
 | 混沌恢复 | 6 次 kill，最终 sha256 相同 | `tests/test_chaos.py`，pytest 内约 1.9 s |
 | 抢占开销（fake） | 5 kills, wall 1.26 s vs clean 0.77 s | mttf=0.08 s 极端值，只证明机制可用 |
+
+### 本机真 pbrt 基线（macOS / Apple M5 10 核 / 24 GiB；**不是目标机**）
+
+| 项 | 值 | 说明 |
+|---|---|---|
+| E1 一致性 | max abs diff = 0 | 参考 512×288@16spp vs 子 tile 128×72；耗时 3.46 s |
+| 同 seed 复现 | 逐字节相同 | |
+| 8 chunk 全流程 | 2.3 s，coverage 100% | 320×180 区域，`workers=2`、`nthreads=4` |
+| 真实 kill 恢复 | 4 kills 后 sha256 相同 | `preemptor.py --mttf 0.8`，8 chunks |
+| 部分交付续跑 | exit 2 → exit 0，sha256 相同 | 与干净运行 `abe469fd…` 一致 |
+| 全帧 8 spp | 96 chunks / 33.7 s，2.85 chunk/s | 1920×1080，`workers=8`、`nthreads=1` |
+| 全帧 128 spp | 768 chunks / 428.9 s，1.79 chunk/s | 同上，coverage 100%，无可见接缝 |
+| 增量序列 PSNR | 32→64→96→128 spp：40.0→44.1→49.4 dB | 相对最终图 |
+| 启动开销 `s` | ≈ 171 ms | `measure.py load`，164×94 tile，nthreads=4，R²=0.85 |
+| 单样本 `c` | ≈ 33.6 ms/spp | 同上；受本机负载影响，R² 不高 |
+| 提交 `V` | 0.34 ms（181 KiB，本地盘） | `measure.py commit`，p95=0.58 ms |
+
+> 注意：`pbrt-book` 场景自己声明的是 `Sampler "halton"`，不是 ZSobol；
+> E1 依然逐位一致。这说明"绝对像素坐标"这一性质在 Halton 上也成立，
+> 但**不能**据此声称所有 sampler 都成立——换场景仍需重跑 E1。
 
 ### 云端（5090 + Ubuntu）
 
 | 参数 | 值 | 状态 |
 |---|---|---|
 | CPU / RAM / GPU | 未测 | 等 `scripts/cloud.sh probe` |
-| pbrt 编译 | 未测 | 等接入 |
+| pbrt 编译 | 本机 macOS 已通过；Linux 未测 | 等接入（Linux 是目标） |
 | `s`（场景加载 + BVH） | 未测 | 等 `measure.py load` |
 | `c`（每 spp 成本） | 未测 | 同上 |
 | `V`（提交开销） | 未测 | 等 `measure.py commit` |

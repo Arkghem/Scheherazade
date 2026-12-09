@@ -77,8 +77,8 @@ export SCENE_ROOT="$HOME/scenes"
 
 ```bash
 cd "$SCENE_ROOT/pbrt-book"
-pbrt pbrt-book.pbrt --spp 16 --seed 1 --pixelbounds 0,512,0,288   --outfile /tmp/ref.pfm
-pbrt pbrt-book.pbrt --spp 16 --seed 1 --pixelbounds 128,256,72,144 --outfile /tmp/tile.pfm
+pbrt book.pbrt --spp 16 --seed 1 --pixelbounds 0,512,0,288   --outfile /tmp/ref.pfm
+pbrt book.pbrt --spp 16 --seed 1 --pixelbounds 128,256,72,144 --outfile /tmp/tile.pfm
 python3 - <<'PY'
 import numpy as np, sys
 sys.path.insert(0, "/path/to/Scheherazade")
@@ -93,11 +93,15 @@ PY
 期望 `max diff == 0`。若不等：先记录分布，再检查是否换了 sampler、是否
 场景自带 `Film "pixelbounds"`、是否不同 pbrt 构建。
 
+**已在本机验证（2026-12-09）**：pbrt-v4 `20e41fd`，macOS arm64，`pbrt-book`
+场景（它声明的是 `Sampler "halton"`，不是 ZSobol），参考 512×288 与子 tile
+128×72 在 16 spp / seed 1 下 `max diff = 0`。换场景仍需重跑，不能外推。
+
 自动化版本：
 
 ```bash
 PBRT_BIN=~/pbrt-v4/build/pbrt \
-SCENE_PATH="$SCENE_ROOT/pbrt-book/pbrt-book.pbrt" \
+SCENE_PATH="$SCENE_ROOT/pbrt-book/book.pbrt" \
   pytest -q -m pbrt tests/test_e1_tile_consistency.py
 ```
 

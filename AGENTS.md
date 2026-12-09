@@ -69,7 +69,7 @@ scripts/preemptor.py  合成抢占：进程组 SIGKILL，指数间隔，可复�
 scripts/economics.py  闭式 k*、E(k)、盈亏平衡
 scripts/measure.py    s / c / V / 吞吐
 scripts/cloud.sh      ssh/rsync 封装（环境变量）
-specs/                fake_smoke、pbrt_book、ganesha_bench
+specs/                fake_smoke、pbrt_smoke、pbrt_book、pbrt_book_128spp、ganesha_bench
 tests/                单元 + 属性 + 混沌恢复 + E1（需 pbrt）
 docs/                 PBRT_SETUP / SYSTEM / MEASUREMENTS / CLOUD
 results/demo/         最终演示图

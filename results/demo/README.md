@@ -3,7 +3,7 @@
 最终演示资产放这里，文件名带 chunk 数与 spp，便于直接放进报告：
 
 ```
-final_1280x720_spp0512_c01280.png / .exr     # 成品图
+final_1920x1080_spp0512_c01280.png / .exr     # 成品图
 interrupted_vs_clean.png                     # 中断一致性对比（可选拼图）
 incremental/
   spp0016_c00040.png
@@ -16,8 +16,8 @@ incremental/
 
 ```bash
 python3 -m daqs.run_local --spec specs/pbrt_book.json --workers 8 --snapshots 4
-cp runs/pbrt_book_720p/final/merged_*.png results/demo/
-cp -r runs/pbrt_book_720p/incremental results/demo/
+cp runs/pbrt_book_1080p/final/merged_*.png results/demo/
+cp -r runs/pbrt_book_1080p/incremental results/demo/
 ```
 
 验收（来自 `document/PLAN.md`）：

@@ -1,12 +1,33 @@
 {
-  "name": "pbrt_book_720p",
+  "name": "pbrt_book_1080p",
   "backend": "pbrt",
-  "out": "runs/pbrt_book_720p",
-  "resolution": [1280, 720],
-  "tile": {"w": 160, "h": 144, "halo": 2},
-  "sampling": {"spp_chunk": 16, "chunks_per_tile": 32, "seed_base": 1, "seed_stride": 1000},
-  "scene": {"root_env": "SCENE_ROOT", "path": "pbrt-book/pbrt-book.pbrt"},
-  "render": {"binary": "pbrt", "nthreads": 1, "timeout_s": 900},
+  "out": "runs/pbrt_book_1080p",
+  "resolution": [
+    1920,
+    1080
+  ],
+  "tile": {
+    "w": 160,
+    "h": 135,
+    "halo": 2
+  },
+  "sampling": {
+    "spp_chunk": 16,
+    "chunks_per_tile": 32,
+    "seed_base": 1,
+    "seed_stride": 1000
+  },
+  "scene": {
+    "root_env": "SCENE_ROOT",
+    "path": "pbrt-book/book.pbrt"
+  },
+  "render": {
+    "binary": "pbrt",
+    "nthreads": 1,
+    "timeout_s": 900
+  },
   "workers": 8,
-  "state": {"kind": "local"}
+  "state": {
+    "kind": "local"
+  }
 }
