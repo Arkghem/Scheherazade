@@ -11,9 +11,11 @@
 2. **可恢复** —— chunk 边界即安全点，恢复靠列目录补缺，不需要数据库/协调者
 3. **分布式** —— chunk 之间无依赖、无共享内存、无 RNG 状态，任意 worker、任意顺序都能做
 
-**当前状态：协议层已实现并通过测试（fake 后端端到端、SIGKILL 恢复、合并幂等），
-pbrt 后端与 E1 tile 一致性验证已就绪，等云端 Ubuntu 机器接入后跑真渲染。**
-进展与未测项见 `STATUS.md`。
+**当前状态：协议层 + pbrt 后端已实现；本机（macOS / Apple M5）用真 pbrt 验证了
+E1 逐位一致、真实 SIGKILL 后 sha256 一致、部分交付续跑一致，并产出了 1920×1080
+的 128 spp 演示图。**
+云端 5090 目标机尚未接入：Linux 编译、目标机 `s/c/V/吞吐`、512+ spp 成品图、
+`R(k)` 实测仍待做。进展与未测项见 `STATUS.md`。
 
 ## 文档优先级
 
@@ -50,9 +52,9 @@ pbrt 后端与 E1 tile 一致性验证已就绪，等云端 Ubuntu 机器接入�
 - PBRT 命令行已够用，**不改 C++**：`--pixelbounds <x0,x1,y0,y1>`（整数像素边界，
   参数顺序是 `x0,x1,y0,y1`；比 `--cropwindow` 少一层 ceil）、`--seed <n>`、`--spp <n>`
 - `--seed` 已核实会覆盖 sampler seed（`parameters.GetOneInt("seed", Options->seed)`）
-- **E1 门禁**：`ZSobolSampler` 应使用绝对像素坐标 ⇒ tile 与全帧对应像素逐位相同。
-  这是设计地基，跑云端前先用 `pytest -m pbrt tests/test_e1_tile_consistency.py` 验证；
-  不成立时先记录差值再讨论降级方案，不要默默假设
+- **E1 门禁**：tile 必须与全帧对应像素逐位相同。本机 pbrt-book（halton）已验证
+  `max diff = 0`；**每换一个场景/sampler 都要重跑** `pytest -m pbrt
+  tests/test_e1_tile_consistency.py`，不成立时先记录差值再讨论降级方案
 - PFM 行序是自底向上，读写必须翻转一次，否则误差指标虚高
 
 ## 仓库结构
