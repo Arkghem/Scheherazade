@@ -1,0 +1,19 @@
+[project]
+name = "scheherazade"
+version = "0.1.0"
+description = "Fine-grained, resumable, accumulative rendering on preemptible GPUs"
+requires-python = ">=3.10"
+dependencies = ["numpy>=1.24"]
+
+[project.optional-dependencies]
+dev = ["pytest>=7", "pillow>=10"]
+s3 = ["boto3>=1.34"]
+exr = ["OpenImageIO>=2.4"]
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]
+markers = [
+  "slow: long-running integration test",
+  "pbrt: requires a pbrt binary and scene (skipped otherwise)",
+]

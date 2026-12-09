@@ -1,0 +1,10 @@
+{
+  "name": "fake_smoke",
+  "backend": "fake",
+  "out": "runs/fake_smoke",
+  "resolution": [320, 180],
+  "tile": {"w": 80, "h": 60, "halo": 2},
+  "sampling": {"spp_chunk": 4, "chunks_per_tile": 4, "seed_base": 1, "seed_stride": 1000},
+  "workers": 4,
+  "backend_options": {"delay_ms": 5}
+}

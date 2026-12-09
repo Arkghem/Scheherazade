@@ -1,0 +1,12 @@
+{
+  "name": "ganesha_s_bench",
+  "backend": "pbrt",
+  "out": "runs/ganesha_s_bench",
+  "resolution": [640, 360],
+  "tile": {"w": 320, "h": 180, "halo": 2},
+  "sampling": {"spp_chunk": 1, "chunks_per_tile": 1, "seed_base": 1, "seed_stride": 1000},
+  "scene": {"root_env": "SCENE_ROOT", "path": "ganesha/ganesha.pbrt"},
+  "render": {"binary": "pbrt", "nthreads": 1, "timeout_s": 1800},
+  "workers": 1,
+  "state": {"kind": "local"}
+}
