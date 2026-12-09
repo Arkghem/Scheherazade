@@ -27,6 +27,7 @@
 | CPU 基线（保留对照） | 本机 + 目标机都跑通，见下 |
 | **长驻渲染实例**（claim 抢占、心跳、SIGTERM 优雅退出、S3 条件写） | `daqs/instance.py`，`tests/test_instance.py` |
 | **真机杀实例演示** | 2 实例跑 64 chunks；SIGKILL 一个后另一个补完；sha 与干净运行相同 |
+| **可加性验证 128+128=256** | 两独立实例各交 128 spp；合并精确等于加权和，spp=256，噪声 ↓1.41×，见 `results/additivity/` |
 | 合成抢占器、成本模型、测量脚本 | `scripts/{preemptor,economics,measure}.py` + 测试 |
 | 云端脚本（probe/bootstrap/scene/cloud，支持密钥） | `scripts/*.sh`，已在目标机执行 |
 

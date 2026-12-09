@@ -1,0 +1,12 @@
+{
+  "name": "additivity_gt4096",
+  "backend": "pbrt",
+  "out": "runs/additivity_gt4096",
+  "resolution": [480, 270],
+  "tile": {"w": 480, "h": 270, "halo": 0},
+  "sampling": {"spp_chunk": 4096, "chunks_per_tile": 1, "seed_base": 7, "seed_stride": 1000},
+  "scene": {"root_env": "SCENE_ROOT", "path": "pbrt-book/book.pbrt"},
+  "render": {"binary": "pbrt", "nthreads": 1, "timeout_s": 1800, "extra_args": ["--gpu"]},
+  "workers": 1,
+  "state": {"kind": "local"}
+}

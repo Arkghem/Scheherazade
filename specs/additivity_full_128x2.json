@@ -1,0 +1,12 @@
+{
+  "name": "additivity_full_128x2",
+  "backend": "pbrt",
+  "out": "runs/additivity_full_128x2",
+  "resolution": [1920, 1080],
+  "tile": {"w": 1920, "h": 1080, "halo": 0},
+  "sampling": {"spp_chunk": 128, "chunks_per_tile": 2, "seed_base": 1, "seed_stride": 1000},
+  "scene": {"root_env": "SCENE_ROOT", "path": "pbrt-book/book.pbrt"},
+  "render": {"binary": "pbrt", "nthreads": 1, "timeout_s": 1800, "extra_args": ["--gpu"]},
+  "workers": 1,
+  "state": {"kind": "local"}
+}
