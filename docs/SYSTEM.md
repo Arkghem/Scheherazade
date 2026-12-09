@@ -130,7 +130,29 @@ python3 -m daqs.run_local --spec specs/pbrt_book.json --dry-run
 **局限**：`local` 只验证"进程被杀"，不验证"整台机器被回收"——后者需要
 S3 或网络盘。报告里必须写清楚用的是哪种。
 
-## 11. 与成本模型的接口
+## 11. GPU 路径
+
+`spec.render.extra_args` 里加 `"--gpu"` 就切换后端，任务模型、状态布局、恢复、
+合并全部不变：
+
+```json
+"render": {"binary": "pbrt", "nthreads": 1, "timeout_s": 900, "extra_args": ["--gpu"]}
+```
+
+实测（RTX 4090，pbrt GPU 版）：
+
+- 一次 `--gpu` 调用约 **2.1 s** 启动（OptiX 模块加载 + 场景上传），
+  这部分和 `spp` 无关；
+- 一个进程约占 **1.8 GiB** 显存；24 GiB 卡上 4 个 worker 安全；
+- 64-chunk 的 512 spp 帧：59 s，GPU 平均 35%；整帧一次调用：8.4 s，平均 79%。
+
+**不要在同一帧里混 CPU chunk 和 GPU chunk**：浮点结果不同，会破坏逐位复现。
+换后端就开新 out 目录、整帧重渲。
+
+GPU 上粒度成本比 CPU 更陡：`s` 更大、`c` 更小，最优 `k` 会明显偏小。演示时
+用整帧或大 tile 出图，细粒度版本作为"部分交付/中断恢复"的演示。
+
+## 12. 与成本模型的接口
 
 - `s`：每次 pbrt 启动到出第一块图的时间（`measure.py load` 的截距）。
 - `T`：整帧干净渲染时间。

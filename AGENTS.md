@@ -11,11 +11,11 @@
 2. **可恢复** —— chunk 边界即安全点，恢复靠列目录补缺，不需要数据库/协调者
 3. **分布式** —— chunk 之间无依赖、无共享内存、无 RNG 状态，任意 worker、任意顺序都能做
 
-**当前状态：协议层 + pbrt 后端已实现；本机（macOS / Apple M5）用真 pbrt 验证了
-E1 逐位一致、真实 SIGKILL 后 sha256 一致、部分交付续跑一致，并产出了 1920×1080
-的 128 spp 演示图。**
-云端 5090 目标机尚未接入：Linux 编译、目标机 `s/c/V/吞吐`、512+ spp 成品图、
-`R(k)` 实测仍待做。进展与未测项见 `STATUS.md`。
+**当前状态：GPU 路线已打通。** 目标机是 RTX 4090（不是 5090）+ Ubuntu 22.04，
+用 CUDA 13.2 + GitHub 上的 OptiX 8.0 头文件编出 pbrt GPU 版；`--gpu` 实渲验证了
+E1 逐位一致、3 次 `SIGKILL` 后 sha256 一致，并产出 1920×1080 / 512 spp 成品图。
+**GPU 上每次调用启动约 2.1 s，细粒度（64 chunks）比整帧慢 7 倍**——粒度成本
+是下一步要量化的核心。进展与数字见 `STATUS.md`。
 
 ## 文档优先级
 
@@ -52,9 +52,12 @@ E1 逐位一致、真实 SIGKILL 后 sha256 一致、部分交付续跑一致，
 - PBRT 命令行已够用，**不改 C++**：`--pixelbounds <x0,x1,y0,y1>`（整数像素边界，
   参数顺序是 `x0,x1,y0,y1`；比 `--cropwindow` 少一层 ceil）、`--seed <n>`、`--spp <n>`
 - `--seed` 已核实会覆盖 sampler seed（`parameters.GetOneInt("seed", Options->seed)`）
-- **E1 门禁**：tile 必须与全帧对应像素逐位相同。本机 pbrt-book（halton）已验证
-  `max diff = 0`；**每换一个场景/sampler 都要重跑** `pytest -m pbrt
-  tests/test_e1_tile_consistency.py`，不成立时先记录差值再讨论降级方案
+- **E1 门禁**：tile 必须与全帧对应像素逐位相同。pbrt-book（halton）在 CPU 与
+  GPU 上都已验证 `max diff = 0`；**每换一个场景/sampler/后端都要重跑**
+  `pytest -m pbrt tests/test_e1_tile_consistency.py`，不成立时先记录差异再讨论
+- **CPU 与 GPU 的 chunk 不能混**：浮点结果不同；换后端必须新 run、整帧重渲
+- **GPU 启动开销**：一次 `--gpu` 调用约 2.1 s（OptiX 模块 + 场景上传），
+  小 chunk 里 90% 时间在启动；GPU 上优先大 chunk/整帧
 - PFM 行序是自底向上，读写必须翻转一次，否则误差指标虚高
 
 ## 仓库结构
@@ -71,7 +74,7 @@ scripts/preemptor.py  合成抢占：进程组 SIGKILL，指数间隔，可复�
 scripts/economics.py  闭式 k*、E(k)、盈亏平衡
 scripts/measure.py    s / c / V / 吞吐
 scripts/cloud.sh      ssh/rsync 封装（环境变量）
-specs/                fake_smoke、pbrt_smoke、pbrt_book、pbrt_book_128spp、ganesha_bench
+specs/                fake_smoke、pbrt_smoke、pbrt_book（CPU）、pbrt_book_gpu、pbrt_book_gpu_whole、ganesha_bench
 tests/                单元 + 属性 + 混沌恢复 + E1（需 pbrt）
 docs/                 PBRT_SETUP / SYSTEM / MEASUREMENTS / CLOUD
 results/demo/         最终演示图

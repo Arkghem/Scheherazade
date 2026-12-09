@@ -1,0 +1,11 @@
+{
+  "kind": "commit",
+  "spec": "pbrt_smoke",
+  "chunk_bytes": 184992,
+  "n": 40,
+  "median_ms": 1.3351654633879662,
+  "p95_ms": 1.8165837973356247,
+  "mean_ms": 1.3791956473141909,
+  "measured_at": "2026-12-09T02:11:45+0000",
+  "note": "local filesystem; object-store V must be measured separately"
+}

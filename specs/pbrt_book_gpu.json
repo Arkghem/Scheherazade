@@ -1,0 +1,12 @@
+{
+  "name": "pbrt_book_gpu",
+  "backend": "pbrt",
+  "out": "runs/pbrt_book_gpu",
+  "resolution": [1920, 1080],
+  "tile": {"w": 480, "h": 270, "halo": 2},
+  "sampling": {"spp_chunk": 128, "chunks_per_tile": 4, "seed_base": 1, "seed_stride": 1000},
+  "scene": {"root_env": "SCENE_ROOT", "path": "pbrt-book/book.pbrt"},
+  "render": {"binary": "pbrt", "nthreads": 1, "timeout_s": 900, "extra_args": ["--gpu"]},
+  "workers": 4,
+  "state": {"kind": "local"}
+}

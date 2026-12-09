@@ -1,7 +1,8 @@
 # PBRT 环境搭建与首检
 
-目标机器：Ubuntu 22.04/24.04 + NVIDIA 5090（GPU 构建可选）。
-PBRT 主线是 **CPU** 路径追踪；不显式开启 GPU 构建时，5090 不参与渲染。
+目标机器：Ubuntu 22.04/24.04 + NVIDIA GPU（实测 RTX 4090，24 GiB）。
+本项目走 **GPU 构建**（第 3 节），运行时加 `--gpu`；不加 `--gpu` 时 pbrt 用 CPU，
+GPU 全程空闲。
 
 ## 1. 依赖
 
@@ -34,29 +35,47 @@ pbrt --help | head
 PBRT_DIR=~/pbrt-v4 ./scripts/bootstrap_box.sh
 ```
 
-## 3. GPU 构建（可选，0.5 天 spike）
+## 3. GPU 构建（推荐主线）
 
-前置：NVIDIA 驱动 + CUDA 12.8+（Blackwell / `sm_120`）、OptiX 8.x SDK。
-OptiX 需要 NVIDIA 开发者账号下载，这一步可能拿不到，拿不到就跳过。
+Ubuntu 22.04 + CUDA 13.2 + OptiX 8.0，已在本项目目标机（RTX 4090）验证。
+
+关键点：**OptiX SDK 的头文件可以直接从 GitHub 拿，不需要 NVIDIA 账号**。
+pbrt 的 CMake 只使用 `${PBRT_OPTIX_PATH}/include`，运行时由驱动的
+`libnvoptix.so.1` 提供，不需要 `liboptix.so`。
 
 ```bash
-PBRT_GPU=1 PBRT_OPTIX_PATH=/opt/optix ./scripts/bootstrap_box.sh
-# 或手动：
+git clone --depth 1 --branch v8.0.0 https://github.com/NVIDIA/optix-sdk.git ~/optix-sdk
+
 cmake -S ~/pbrt-v4 -B ~/pbrt-v4/build-gpu -G Ninja \
   -DCMAKE_BUILD_TYPE=Release \
   -DPBRT_BUILD_GPU_RENDERER=ON \
-  -DPBRT_OPTIX_PATH=/opt/optix \
-  -DPBRT_GPU_SHADER_MODEL=sm_120
+  -DPBRT_OPTIX_PATH="$HOME/optix-sdk" \
+  -DPBRT_GPU_SHADER_MODEL=sm_89 \
+  -DImath_DIR="$HOME/imath/lib/cmake/Imath" \
+  -DCMAKE_PREFIX_PATH="$HOME/imath"
 ninja -C ~/pbrt-v4/build-gpu -j"$(nproc)" pbrt imgtool
+```
+
+或：
+
+```bash
+PBRT_GPU=1 PBRT_OPTIX_PATH="$HOME/optix-sdk" PBRT_GPU_SHADER_MODEL=sm_89 \
+  ./scripts/bootstrap_box.sh
 ```
 
 首检：
 
 ```bash
-pbrt --gpu --spp 4 --pixelbounds 0,64,0,64 --outfile /tmp/gpu.pfm scene.pbrt
+~/pbrt-v4/build-gpu/pbrt scene.pbrt --gpu --spp 4 \
+  --pixelbounds 0,64,0,64 --outfile /tmp/gpu.pfm
 ```
 
-GPU 路径能跑通再谈用它做 demo；跑不通不影响 CPU 主线。
+注意：
+
+- 4090 用 `sm_89`；5090 是 `sm_120`（需要 CUDA 12.8+ 和对应 OptiX）。
+- 每次 `--gpu` 进程启动约 **2.1 s**（模块加载 + 场景上传），小 chunk 会严重
+  浪费 GPU；大 chunk/整帧才划算。
+- 同一帧不要混 CPU chunk 和 GPU chunk，浮点结果不同。
 
 ## 4. 场景
 

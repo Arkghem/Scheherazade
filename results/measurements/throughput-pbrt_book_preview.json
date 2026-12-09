@@ -1,0 +1,24 @@
+{
+  "kind": "throughput",
+  "spec": "specs/pbrt_preview.json",
+  "rows": [
+    {
+      "workers": 4,
+      "wall_s": 59.424949834123254,
+      "chunks_per_s": 1.6154830633929196,
+      "exit_code": 0
+    },
+    {
+      "workers": 8,
+      "wall_s": 33.66292112506926,
+      "chunks_per_s": 2.8518024221168203,
+      "exit_code": 0
+    },
+    {
+      "workers": 12,
+      "wall_s": 28.1540424246341,
+      "chunks_per_s": 3.4098122945215974,
+      "exit_code": 0
+    }
+  ]
+}

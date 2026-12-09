@@ -7,6 +7,8 @@
 #   SPOT_USER   default: ubuntu
 #   SPOT_PORT   default: 22
 #   SPOT_DIR    default: /home/$SPOT_USER/scheherazade
+#   SPOT_KEY    default: .secrets/id_ed25519 if present
+#   SPOT_KNOWN_HOSTS  default: .secrets/known_hosts
 #
 # Usage:
 #   scripts/cloud.sh push                 # sync code (not runs/ or scenes/)
@@ -22,8 +24,14 @@ SPOT_USER="${SPOT_USER:-ubuntu}"
 SPOT_PORT="${SPOT_PORT:-22}"
 SPOT_DIR="${SPOT_DIR:-/home/$SPOT_USER/scheherazade}"
 
-SSH=(ssh -p "$SPOT_PORT" "$SPOT_USER@$SPOT_HOST")
-RSYNC=(rsync -az -e "ssh -p $SPOT_PORT")
+SPOT_KEY="${SPOT_KEY:-.secrets/id_ed25519}"
+SPOT_KNOWN_HOSTS="${SPOT_KNOWN_HOSTS:-.secrets/known_hosts}"
+SSH_CMD="ssh -p $SPOT_PORT -o StrictHostKeyChecking=accept-new -o UserKnownHostsFile=$SPOT_KNOWN_HOSTS"
+if [ -n "$SPOT_KEY" ] && [ -f "$SPOT_KEY" ]; then
+  SSH_CMD="$SSH_CMD -i $SPOT_KEY"
+fi
+SSH=($SSH_CMD "$SPOT_USER@$SPOT_HOST")
+RSYNC=(rsync -az -e "$SSH_CMD")
 REMOTE="$SPOT_USER@$SPOT_HOST:$SPOT_DIR/"
 
 ACTION="${1:?usage: cloud.sh push|pull|run|probe|bootstrap|scene ...}"
@@ -32,7 +40,7 @@ shift || true
 case "$ACTION" in
   push)
     "${RSYNC[@]}" \
-      --exclude runs --exclude scenes --exclude .venv \
+      --exclude runs --exclude scenes --exclude .venv --exclude .secrets \
       --exclude __pycache__ --exclude .pytest_cache \
       ./ "$REMOTE"
     ;;
