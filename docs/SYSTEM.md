@@ -130,7 +130,41 @@ python3 -m daqs.run_local --spec specs/pbrt_book.json --dry-run
 **局限**：`local` 只验证"进程被杀"，不验证"整台机器被回收"——后者需要
 S3 或网络盘。报告里必须写清楚用的是哪种。
 
-## 11. GPU 路径
+## 11. 渲染实例与任务抢占
+
+`run_local` 是批处理；真正的 farm worker 是 `daqs/instance.py`：
+
+```bash
+python3 -m daqs.instance --spec specs/pbrt_book_gpu.json --ttl 600
+python3 -m daqs.instance --spec specs/pbrt_book_gpu.json --once
+python3 -m daqs.instance --spec specs/pbrt_book_gpu.json --serve
+```
+
+每个实例：
+
+1. 扫描状态，找出**未提交**的 chunk；
+2. 用状态存储的条件写抢占任务：`.claims/<task>.json`，本地是 `O_EXCL`，
+   S3 是 `If-None-Match: *`；同一 chunk 只会有一个赢家；
+3. 渲染、原子提交，然后释放 claim；
+4. 每 5 s 写一次心跳到 `<out>/instances/<id>.json`。
+
+**kill 语义**：
+
+- `SIGTERM`/`SIGINT`：不再抢新任务，当前 chunk 渲完并提交后退出（优雅）；
+- `SIGKILL`：已提交 chunk 全部保留；当前 chunk 丢失；claim 留在磁盘上，
+  别的实例发现 owner pid 已死（同机）或 TTL 到期（跨机）后接管重渲；
+- 永远不存在"半张图被当成有效状态"：图先写临时文件，fsync、rename，
+  再写 JSON commit marker；reader 只认成对文件。
+
+**2026-12-09 GPU 真机演示**：2 个实例同时跑 64 chunks 的 512 spp 帧，
+第 12 s `SIGKILL` 其中一个（已提交 4 chunks），另一个实例接管其余 60 个 chunk
+并在 141.6 s 完成；第三个实例找不到工作，渲染 0；最终合并 sha256
+`4449a573…` 与干净运行完全一致，`.claims/` 残留 0。
+
+> 细粒度是"损失上界"的旋钮：chunk 越小，`SIGKILL` 损失越小，但每次启动
+> 开销越高。GPU 上这个取舍尤其尖锐（见下一节）。
+
+## 12. GPU 路径
 
 `spec.render.extra_args` 里加 `"--gpu"` 就切换后端，任务模型、状态布局、恢复、
 合并全部不变：
@@ -152,7 +186,7 @@ S3 或网络盘。报告里必须写清楚用的是哪种。
 GPU 上粒度成本比 CPU 更陡：`s` 更大、`c` 更小，最优 `k` 会明显偏小。演示时
 用整帧或大 tile 出图，细粒度版本作为"部分交付/中断恢复"的演示。
 
-## 12. 与成本模型的接口
+## 13. 与成本模型的接口
 
 - `s`：每次 pbrt 启动到出第一块图的时间（`measure.py load` 的截距）。
 - `T`：整帧干净渲染时间。

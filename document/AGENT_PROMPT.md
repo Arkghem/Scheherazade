@@ -106,7 +106,8 @@ daqs/state.py       LocalStore / S3Store
 daqs/backends.py    fake（无需 pbrt）/ pbrt（--pixelbounds 子进程）
 daqs/exr.py         PFM 读写、tonemap、PNG/可选 EXR
 daqs/merge.py       加权合并 + coverage + 增量快照
-daqs/run_local.py   入口：缺啥补啥 + 合并
+daqs/run_local.py   批处理入口：缺啥补啥 + 合并
+daqs/instance.py    长驻渲染实例：claim 抢占、心跳、SIGTERM 优雅退出
 specs/fake_smoke.json    协议冒烟（无需 pbrt）
 specs/pbrt_book.json     真实场景配置
 specs/ganesha_bench.json 场景加载开销测量
@@ -122,6 +123,7 @@ docs/                    PBRT_SETUP / SYSTEM / MEASUREMENTS / CLOUD
 python3 -m daqs.run_local --spec specs/fake_smoke.json    # 协议冒烟，无需 pbrt
 python3 -m daqs.run_local --spec specs/pbrt_book.json     # 真渲染（需 pbrt 与 SCENE_ROOT）
 python3 -m daqs.run_local --spec specs/pbrt_book.json --max-chunks 40   # 部分交付
+python3 -m daqs.instance --spec specs/pbrt_book_gpu.json --ttl 600     # 长驻 worker
 ```
 
 进展、实测数字和未测项见仓库根目录 `STATUS.md`。

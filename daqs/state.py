@@ -24,6 +24,10 @@ class StateStore(Protocol):
 
     def exists(self, key: str) -> bool: ...
 
+    def put_if_absent(self, key: str, data: bytes) -> bool: ...
+
+    def delete(self, key: str) -> None: ...
+
 
 class LocalStore:
     """Chunk state on a local (or mounted) filesystem.
@@ -46,6 +50,28 @@ class LocalStore:
 
     def put(self, key: str, data: bytes) -> None:
         atomic_write_bytes(self._path(key), data)
+
+    def put_if_absent(self, key: str, data: bytes) -> bool:
+        """Atomically create ``key``; False if it already exists.
+
+        Used for task claims: two workers racing for the same chunk can
+        both call this and exactly one wins.
+        """
+        path = self._path(key)
+        path.parent.mkdir(parents=True, exist_ok=True)
+        try:
+            fd = os.open(path, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o644)
+        except FileExistsError:
+            return False
+        try:
+            os.write(fd, data)
+            os.fsync(fd)
+        finally:
+            os.close(fd)
+        return True
+
+    def delete(self, key: str) -> None:
+        self._path(key).unlink(missing_ok=True)
 
     def get(self, key: str) -> bytes | None:
         try:
@@ -95,6 +121,26 @@ class S3Store:
 
     def put(self, key: str, data: bytes) -> None:
         self._client.put_object(Bucket=self.bucket, Key=self._key(key), Body=data)
+
+    def put_if_absent(self, key: str, data: bytes) -> bool:
+        from botocore.exceptions import ClientError
+
+        try:
+            self._client.put_object(
+                Bucket=self.bucket,
+                Key=self._key(key),
+                Body=data,
+                IfNoneMatch="*",
+            )
+        except ClientError as exc:
+            code = exc.response.get("Error", {}).get("Code", "")
+            if code in ("PreconditionFailed", "412", "ConditionalRequestConflict"):
+                return False
+            raise
+        return True
+
+    def delete(self, key: str) -> None:
+        self._client.delete_object(Bucket=self.bucket, Key=self._key(key))
 
     def get(self, key: str) -> bytes | None:
         from botocore.exceptions import ClientError

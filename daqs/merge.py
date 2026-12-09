@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import re
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -22,6 +23,9 @@ import numpy as np
 from . import exr
 from .paths import write_json
 from .spec import Spec
+
+
+CHUNK_KEY_RE = re.compile(r"^f\d{4}/t\d{3}_\d{3}/s\d{5}\.json$")
 
 
 class MergeError(RuntimeError):
@@ -57,7 +61,7 @@ class MergeResult:
 def load_records(spec: Spec, store, upto_chunk: int | None = None) -> list[ChunkRecord]:
     records: list[ChunkRecord] = []
     for key in store.list(""):
-        if not key.endswith(".json"):
+        if not CHUNK_KEY_RE.match(key):
             continue
         raw = store.get(key)
         if raw is None:

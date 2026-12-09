@@ -69,7 +69,8 @@ daqs/state.py         StateStore：LocalStore / S3Store
 daqs/backends.py      fake（确定性解析图）/ pbrt（--pixelbounds 子进程）
 daqs/exr.py           PFM 读写、tonemap、PNG/可选 EXR
 daqs/merge.py         加权合并、coverage、增量质量快照
-daqs/run_local.py     入口：缺啥补啥 + 渲染 + 合并 + 快照
+daqs/run_local.py     批处理入口：缺啥补啥 + 渲染 + 合并 + 快照
+daqs/instance.py      长驻渲染实例：抢占 claim、原子提交、心跳、SIGTERM 优雅退出
 scripts/preemptor.py  合成抢占：进程组 SIGKILL，指数间隔，可复现
 scripts/economics.py  闭式 k*、E(k)、盈亏平衡
 scripts/measure.py    s / c / V / 吞吐
@@ -85,6 +86,7 @@ python3 -m daqs.run_local --spec specs/fake_smoke.json        # 协议冒烟，�
 python3 -m daqs.run_local --spec specs/pbrt_book.json         # 真渲染（需 pbrt + SCENE_ROOT）
 python3 -m daqs.run_local --spec specs/pbrt_book.json --max-chunks 40   # 部分交付，退出码 2
 python3 -m daqs.run_local --spec specs/pbrt_book.json --merge-only --snapshots 4
+python3 -m daqs.instance --spec specs/pbrt_book_gpu.json --ttl 600   # 长驻 worker
 python3 scripts/preemptor.py --spec specs/fake_smoke.json --mttf 60 --max-kills 20
 ```
 
