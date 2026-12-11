@@ -1,0 +1,11 @@
+{
+  "failed": 0,
+  "host": "cpod-1yo9rvdzbuh8",
+  "machine": "sim-3",
+  "owner": "cpod-1yo9rvdzbuh8-3561-9700f4",
+  "pid": 3561,
+  "rendered": 32,
+  "state": "stopped",
+  "updated_at": "2026-12-11T09:40:32+0000",
+  "wall_s": 257.31923944316804
+}

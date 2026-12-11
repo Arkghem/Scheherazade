@@ -1,0 +1,328 @@
+{
+  "1_separable": [
+    {
+      "label": "snap_round0",
+      "png": "/root/validation/1_separable/snapshots/snap_00_c004_spp0512.png",
+      "spp": 512,
+      "chunks": 4,
+      "sessions": 1,
+      "coverage": {
+        "pixels": 4194304,
+        "covered": 1052672,
+        "covered_fraction": 0.2509765625,
+        "holes": 3141632,
+        "min_weight": 512.0,
+        "max_weight": 1024.0,
+        "mean_weight": 515.0,
+        "expected_weight": 512
+      },
+      "covered_pixels": 1052672,
+      "rmse_masked": 0.4589114919030979,
+      "psnr_masked": 6.765421334334679
+    },
+    {
+      "label": "snap_round1",
+      "png": "/root/validation/1_separable/snapshots/snap_01_c009_spp0512.png",
+      "spp": 512,
+      "chunks": 9,
+      "sessions": 1,
+      "coverage": {
+        "pixels": 4194304,
+        "covered": 2364416,
+        "covered_fraction": 0.563720703125,
+        "holes": 1829888,
+        "min_weight": 512.0,
+        "max_weight": 2048.0,
+        "mean_weight": 516.8956258120398,
+        "expected_weight": 512
+      },
+      "covered_pixels": 2364416,
+      "rmse_masked": 0.30620848381410576,
+      "psnr_masked": 10.279655618110471
+    },
+    {
+      "label": "snap_round2",
+      "png": "/root/validation/1_separable/snapshots/snap_02_c015_spp0512.png",
+      "spp": 512,
+      "chunks": 15,
+      "sessions": 1,
+      "coverage": {
+        "pixels": 4194304,
+        "covered": 3934204,
+        "covered_fraction": 0.9379873275756836,
+        "holes": 260100,
+        "min_weight": 512.0,
+        "max_weight": 2048.0,
+        "mean_weight": 517.8823589219064,
+        "expected_weight": 512
+      },
+      "covered_pixels": 3934204,
+      "rmse_masked": 0.23738821035718707,
+      "psnr_masked": 12.490817072747282
+    },
+    {
+      "label": "snap_round3",
+      "png": "/root/validation/1_separable/snapshots/snap_03_c022_spp0512.png",
+      "spp": 512,
+      "chunks": 22,
+      "sessions": 1,
+      "coverage": {
+        "pixels": 4194304,
+        "covered": 4194304,
+        "covered_fraction": 1.0,
+        "holes": 0,
+        "min_weight": 512.0,
+        "max_weight": 4096.0,
+        "mean_weight": 712.1484375,
+        "expected_weight": 512
+      },
+      "covered_pixels": 4194304,
+      "rmse_masked": 0.1150163117398834,
+      "psnr_masked": 18.78481126314333
+    },
+    {
+      "label": "snap_round4",
+      "png": "/root/validation/1_separable/snapshots/snap_04_c031_spp0512.png",
+      "spp": 512,
+      "chunks": 31,
+      "sessions": 1,
+      "coverage": {
+        "pixels": 4194304,
+        "covered": 4194304,
+        "covered_fraction": 1.0,
+        "holes": 0,
+        "min_weight": 512.0,
+        "max_weight": 4096.0,
+        "mean_weight": 1003.78466796875,
+        "expected_weight": 512
+      },
+      "covered_pixels": 4194304,
+      "rmse_masked": 0.11501079857420679,
+      "psnr_masked": 18.785227620576737
+    },
+    {
+      "label": "final",
+      "png": "/root/validation/1_separable/final_spp4096.png",
+      "spp": 4096,
+      "chunks": 128,
+      "sessions": 1,
+      "coverage": {
+        "pixels": 4194304,
+        "covered": 4194304,
+        "covered_fraction": 1.0,
+        "holes": 0,
+        "min_weight": 4096.0,
+        "max_weight": 16384.0,
+        "mean_weight": 4144.140625,
+        "expected_weight": 4096
+      },
+      "covered_pixels": 4194304,
+      "rmse_masked": 0.09645245337384434,
+      "psnr_masked": 20.313734422471065
+    }
+  ],
+  "2_additive": [
+    {
+      "label": "merge_1_chunks",
+      "png": "/root/validation/2_additive/merged_spp0512_c01.png",
+      "spp": 512,
+      "chunks": 1,
+      "sessions": 1,
+      "coverage": {
+        "pixels": 4194304,
+        "covered": 4194304,
+        "covered_fraction": 1.0,
+        "holes": 0,
+        "min_weight": 512.0,
+        "max_weight": 512.0,
+        "mean_weight": 512.0,
+        "expected_weight": 512
+      },
+      "covered_pixels": 4194304,
+      "rmse_masked": 0.2299103033881281,
+      "psnr_masked": 12.768831309339003
+    },
+    {
+      "label": "merge_2_chunks",
+      "png": "/root/validation/2_additive/merged_spp1024_c02.png",
+      "spp": 1024,
+      "chunks": 2,
+      "sessions": 1,
+      "coverage": {
+        "pixels": 4194304,
+        "covered": 4194304,
+        "covered_fraction": 1.0,
+        "holes": 0,
+        "min_weight": 1024.0,
+        "max_weight": 1024.0,
+        "mean_weight": 1024.0,
+        "expected_weight": 1024
+      },
+      "covered_pixels": 4194304,
+      "rmse_masked": 0.11501037180692962,
+      "psnr_masked": 18.785259851118514
+    },
+    {
+      "label": "merge_4_chunks",
+      "png": "/root/validation/2_additive/merged_spp2048_c04.png",
+      "spp": 2048,
+      "chunks": 4,
+      "sessions": 1,
+      "coverage": {
+        "pixels": 4194304,
+        "covered": 4194304,
+        "covered_fraction": 1.0,
+        "holes": 0,
+        "min_weight": 2048.0,
+        "max_weight": 2048.0,
+        "mean_weight": 2048.0,
+        "expected_weight": 2048
+      },
+      "covered_pixels": 4194304,
+      "rmse_masked": 0.11143623716313393,
+      "psnr_masked": 19.05947122078404
+    },
+    {
+      "label": "merge_8_chunks",
+      "png": "/root/validation/2_additive/merged_spp4096_c08.png",
+      "spp": 4096,
+      "chunks": 8,
+      "sessions": 1,
+      "coverage": {
+        "pixels": 4194304,
+        "covered": 4194304,
+        "covered_fraction": 1.0,
+        "holes": 0,
+        "min_weight": 4096.0,
+        "max_weight": 4096.0,
+        "mean_weight": 4096.0,
+        "expected_weight": 4096
+      },
+      "covered_pixels": 4194304,
+      "rmse_masked": 0.09645245337384434,
+      "psnr_masked": 20.313734422471065
+    }
+  ],
+  "3_recoverable": [
+    {
+      "label": "session0_partial",
+      "png": "/root/validation/3_recoverable/session0_partial_spp0512.png",
+      "spp": 512,
+      "chunks": 1,
+      "sessions": 1,
+      "coverage": {
+        "pixels": 4194304,
+        "covered": 4194304,
+        "covered_fraction": 1.0,
+        "holes": 0,
+        "min_weight": 512.0,
+        "max_weight": 512.0,
+        "mean_weight": 512.0,
+        "expected_weight": 512
+      },
+      "covered_pixels": 4194304,
+      "rmse_masked": 0.2299103033881281,
+      "psnr_masked": 12.768831309339003
+    },
+    {
+      "label": "session1_partial",
+      "png": "/root/validation/3_recoverable/session1_partial_spp1024.png",
+      "spp": 1024,
+      "chunks": 2,
+      "sessions": 1,
+      "coverage": {
+        "pixels": 4194304,
+        "covered": 4194304,
+        "covered_fraction": 1.0,
+        "holes": 0,
+        "min_weight": 1024.0,
+        "max_weight": 1024.0,
+        "mean_weight": 1024.0,
+        "expected_weight": 1024
+      },
+      "covered_pixels": 4194304,
+      "rmse_masked": 0.13591123779443506,
+      "psnr_masked": 17.334892644550372
+    },
+    {
+      "label": "session2_partial",
+      "png": "/root/validation/3_recoverable/session2_partial_spp1024.png",
+      "spp": 1024,
+      "chunks": 2,
+      "sessions": 1,
+      "coverage": {
+        "pixels": 4194304,
+        "covered": 4194304,
+        "covered_fraction": 1.0,
+        "holes": 0,
+        "min_weight": 1024.0,
+        "max_weight": 1024.0,
+        "mean_weight": 1024.0,
+        "expected_weight": 1024
+      },
+      "covered_pixels": 4194304,
+      "rmse_masked": 0.10671768507235531,
+      "psnr_masked": 19.435272081445238
+    },
+    {
+      "label": "session3_partial",
+      "png": "/root/validation/3_recoverable/session3_partial_spp1024.png",
+      "spp": 1024,
+      "chunks": 2,
+      "sessions": 1,
+      "coverage": {
+        "pixels": 4194304,
+        "covered": 4194304,
+        "covered_fraction": 1.0,
+        "holes": 0,
+        "min_weight": 1024.0,
+        "max_weight": 1024.0,
+        "mean_weight": 1024.0,
+        "expected_weight": 1024
+      },
+      "covered_pixels": 4194304,
+      "rmse_masked": 0.11794785960037778,
+      "psnr_masked": 18.56619871696311
+    },
+    {
+      "label": "resumed_session0",
+      "png": "/root/validation/3_recoverable/resumed_session0_spp4096.png",
+      "spp": 4096,
+      "chunks": 8,
+      "sessions": 1,
+      "coverage": {
+        "pixels": 4194304,
+        "covered": 4194304,
+        "covered_fraction": 1.0,
+        "holes": 0,
+        "min_weight": 4096.0,
+        "max_weight": 4096.0,
+        "mean_weight": 4096.0,
+        "expected_weight": 4096
+      },
+      "covered_pixels": 4194304,
+      "rmse_masked": 0.09645245337384434,
+      "psnr_masked": 20.313734422471065
+    },
+    {
+      "label": "merged_partials_1to3",
+      "png": "/root/validation/3_recoverable/merged_partials_sessions1to3.png",
+      "spp": 3072,
+      "chunks": 6,
+      "sessions": 3,
+      "coverage": {
+        "pixels": 4194304,
+        "covered": 4194304,
+        "covered_fraction": 1.0,
+        "holes": 0,
+        "min_weight": 3072.0,
+        "max_weight": 3072.0,
+        "mean_weight": 3072.0,
+        "expected_weight": 3072
+      },
+      "covered_pixels": 4194304,
+      "rmse_masked": 0.09347835272481332,
+      "psnr_masked": 20.585778986962737
+    }
+  ]
+}

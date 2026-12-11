@@ -1,0 +1,34 @@
+{
+  "name": "val_recover_s1",
+  "backend": "pbrt",
+  "out": "/root/validation/3_recoverable/session1",
+  "resolution": [
+    2048,
+    2048
+  ],
+  "tile": {
+    "w": 2048,
+    "h": 2048,
+    "halo": 0
+  },
+  "sampling": {
+    "spp_chunk": 512,
+    "chunks_per_tile": 8,
+    "seed_base": 100101,
+    "seed_stride": 1000
+  },
+  "scene": "/root/scheherazade/assets/killeroos/killeroo-gt-2048.pbrt",
+  "render": {
+    "binary": "pbrt",
+    "nthreads": 1,
+    "timeout_s": 3600,
+    "extra_args": [
+      "--gpu"
+    ]
+  },
+  "workers": 1,
+  "state": {
+    "kind": "local",
+    "root": "/root/validation/3_recoverable/session1/state"
+  }
+}

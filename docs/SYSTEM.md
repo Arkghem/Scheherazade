@@ -86,6 +86,10 @@ halo 区域不裁剪：一个像素被两个 tile 各贡献 `spp` 个样本时�
 注意这是**估计量等价**，不是与单体 256 spp 逐位相同——两个 chunk 的 seed
 不同、样本集合不同。
 
+**多 session 可加性**：`merge_many([(spec, store), ...])` 允许把同一帧、不同 seed 的
+独立 session 相加；兼容性只忽略 `name/seed/out/state`，其余（scene、分辨率、
+tile、halo、每 chunk spp）必须一致。三测结果见 `results/validation/report.md`。
+
 "名义 spp"取**已覆盖像素的最小权重**：完整一轮后每像素至少 `spp_chunk`，
 所以完整帧报告 `spp_total`，部分帧报告已完成的整轮数，不会虚报质量。
 

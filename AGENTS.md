@@ -58,6 +58,8 @@ E1 逐位一致、3 次 `SIGKILL` 后 sha256 一致，并产出 1920×1080 / 512
 - **CPU 与 GPU 的 chunk 不能混**：浮点结果不同；换后端必须新 run、整帧重渲
 - **GPU 启动开销**：一次 `--gpu` 调用约 2.1 s（OptiX 模块 + 场景上传），
   小 chunk 里 90% 时间在启动；GPU 上优先大 chunk/整帧
+- **多 session 相加**：只允许 seed/输出位置不同；场景、分辨率、tile/halo、
+  每 chunk spp 必须一致，`merge_many` 会强制检查。相加是统计等价，不是逐位相同
 - PFM 行序是自底向上，读写必须翻转一次，否则误差指标虚高
 
 ## 仓库结构
@@ -68,7 +70,7 @@ daqs/paths.py         原子写（tmp→fsync→rename）、tmp 清理、run loc
 daqs/state.py         StateStore：LocalStore / S3Store
 daqs/backends.py      fake（确定性解析图）/ pbrt（--pixelbounds 子进程）
 daqs/exr.py           PFM 读写、tonemap、PNG/可选 EXR
-daqs/merge.py         加权合并、coverage、增量质量快照
+daqs/merge.py         加权合并（含多 session 可加性）、coverage、增量快照
 daqs/run_local.py     批处理入口：缺啥补啥 + 渲染 + 合并 + 快照
 daqs/instance.py      长驻渲染实例：抢占 claim、原子提交、心跳、SIGTERM 优雅退出
 scripts/preemptor.py  合成抢占：进程组 SIGKILL，指数间隔，可复现
@@ -77,6 +79,7 @@ scripts/measure.py    s / c / V / 吞吐
 scripts/cloud.sh      ssh/rsync 封装（环境变量）
 scripts/deploy_cloud.sh  一键部署：push + 测试 + GPU E1
 scripts/simulate_farm.py 单机多进程模拟多机：独立 out + 共享 bucket + 租约接管
+scripts/validation_experiments.py 可分/可加/可恢复三测编排
 specs/                fake_smoke、pbrt_smoke、pbrt_book（CPU）、pbrt_book_gpu、pbrt_book_gpu_whole、ganesha_bench
 tests/                单元 + 属性 + 混沌恢复 + E1（需 pbrt）
 docs/                 PBRT_SETUP / SYSTEM / MEASUREMENTS / CLOUD

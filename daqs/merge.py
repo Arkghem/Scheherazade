@@ -56,6 +56,7 @@ class MergeResult:
     spp: int
     coverage: dict
     tile_count: int
+    session_count: int = 1
 
 
 def load_records(spec: Spec, store, upto_chunk: int | None = None) -> list[ChunkRecord]:
@@ -162,37 +163,100 @@ def _decode(record: ChunkRecord, store) -> np.ndarray:
     return image
 
 
+def _compat_signature(spec: Spec) -> tuple:
+    """Everything that must match for two sessions to be addable.
+
+    ``name``, ``seed_base``/``seed_stride``, ``out`` and the state location are
+    deliberately excluded: independent render sessions differ exactly there.
+    """
+    return (
+        spec.frame,
+        spec.width,
+        spec.height,
+        spec.tile_w,
+        spec.tile_h,
+        spec.halo,
+        spec.spp_chunk,
+        spec.chunks_per_tile,
+        spec.scene,
+        spec.backend,
+        spec.binary,
+        spec.extra_args,
+    )
+
+
+def check_compatible(specs: list[Spec]) -> None:
+    if not specs:
+        raise MergeError("no sessions to merge")
+    first = _compat_signature(specs[0])
+    for spec in specs[1:]:
+        if _compat_signature(spec) != first:
+            raise MergeError(
+                "sessions are not addable: they differ in scene/resolution/tile/"
+                "sampling/backend, only the seed may differ"
+            )
+
+
+def merge_many(
+    sessions: list[tuple[Spec, object]],
+    upto_chunk: int | None = None,
+    require_complete: bool = False,
+) -> MergeResult:
+    """Merge independent sessions of the same frame.
+
+    Each session must use the same scene, resolution, tile grid, halo and
+    samples-per-chunk; only the seed (and output location) may differ.  This is
+    what makes "render several partial attempts, add them up" legal.
+    """
+    if not sessions:
+        raise MergeError("no sessions to merge")
+    check_compatible([spec for spec, _store in sessions])
+    if upto_chunk is not None and len(sessions) != 1:
+        raise MergeError("upto_chunk is only supported for a single session")
+
+    # Deterministic accumulation order, independent of caller order.
+    ordered = sorted(sessions, key=lambda item: (item[0].seed_base, item[0].name, item[0].hash))
+
+    accum: Accumulator | None = None
+    chunks = 0
+    for spec, store in ordered:
+        records = load_records(spec, store, upto_chunk=upto_chunk)
+        expected = spec.task_count if upto_chunk is None else upto_chunk * spec.tile_count
+        if require_complete and len(records) != expected:
+            raise MergeError(
+                f"session {spec.name}: {len(records)} chunks committed, "
+                f"expected {expected}"
+            )
+        if accum is None:
+            accum = Accumulator(spec.width, spec.height)
+        for record in records:
+            accum.add(_decode(record, store), record.spp, record.x0, record.y0)
+        chunks += len(records)
+
+    assert accum is not None
+    positive = accum.weight[accum.weight > 0]
+    spp = int(round(float(positive.min()))) if positive.size else 0
+    return MergeResult(
+        image=accum.image(),
+        weight=accum.weight,
+        chunks=chunks,
+        spp=spp,
+        coverage=accum.coverage(spp),
+        tile_count=ordered[0][0].tile_count,
+        session_count=len(ordered),
+    )
+
+
 def merge(
     spec: Spec,
     store,
     upto_chunk: int | None = None,
     require_complete: bool = False,
 ) -> MergeResult:
-    records = load_records(spec, store, upto_chunk=upto_chunk)
-
-    expected = spec.task_count if upto_chunk is None else upto_chunk * spec.tile_count
-    if require_complete and len(records) != expected:
-        raise MergeError(
-            f"state is incomplete: {len(records)} chunks committed, expected {expected}"
-        )
-
-    accum = Accumulator(spec.width, spec.height)
-    for record in records:
-        accum.add(_decode(record, store), record.spp, record.x0, record.y0)
-
-    # Nominal spp is the guaranteed per-pixel sample count, i.e. the minimum
-    # weight over covered pixels.  Halo overlaps only push it up, never down,
-    # so a complete frame reports exactly spp_total and a partial frame
-    # reports the number of fully committed rounds.
-    positive = accum.weight[accum.weight > 0]
-    spp = int(round(float(positive.min()))) if positive.size else 0
-    return MergeResult(
-        image=accum.image(),
-        weight=accum.weight,
-        chunks=len(records),
-        spp=spp,
-        coverage=accum.coverage(spp),
-        tile_count=spec.tile_count,
+    return merge_many(
+        [(spec, store)],
+        upto_chunk=upto_chunk,
+        require_complete=require_complete,
     )
 
 
@@ -231,6 +295,7 @@ def write_outputs(
             "spec": spec.name,
             "spec_hash": spec.hash,
             "chunks": result.chunks,
+            "sessions": result.session_count,
             "tiles": result.tile_count,
             "spp": result.spp,
             "coverage": result.coverage,

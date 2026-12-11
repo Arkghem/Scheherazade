@@ -106,6 +106,20 @@ U 形的左半支（细粒度减少中断损失）要等到 `mttf ≲ 2 s` 才�
   sha256 `4449a573…` 与干净运行完全一致；`min_weight=512`，holes=0。
 - 证据：`results/cloud/simulated_farm/`。
 
+## 三次验证实验（2026-12-11）
+
+完整报告：`results/validation/report.md`；产物在 `results/validation/`。
+
+| 验证 | 结果 |
+|---|---|
+| **可分** | 5 次随机 kill；已提交 chunk 不丢；快照覆盖率 25.1%→56.4%→93.8%→100%；最终 128 chunks / 4096 spp，PSNR8 48.28 dB |
+| **可加** | 8 个 512 spp chunk 累加：512→1024→2048→4096 spp 的 PSNR8 为 43.25→45.35→47.02→48.28 dB；MAE 0.890→0.423 |
+| **可恢复** | 4 个随机终止 session（1–2 chunks）；恢复 s0 到 4096 spp = 48.28 dB；其余三份 1024 spp 相加 = 3072 spp / 47.86 dB；再加恢复后的 s0 = 7168 spp / 49.00 dB |
+
+- 新增 `merge_many`：只有 seed/输出位置不同的 session 才能相加，场景/分辨率/tile/halo/每 chunk spp 必须一致。
+- 总耗时 723 s（GPU 4090）。
+- 质量指标以固定曝光 tonemap 后的 PSNR8 为准；线性 PSNR 偏低是因为月亮高亮像素主导 RMSE。
+
 ## 关键决定
 
 1. **GPU 是主线**：spec 的 `render.extra_args` 带 `--gpu`，backend 无需改动；
