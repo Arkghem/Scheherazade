@@ -33,17 +33,42 @@ scripts/cloud.sh scene ganesha
 `bootstrap` 需要 sudo。如果账号不能免密 sudo，就手动登录执行
 `scripts/bootstrap_box.sh`，或者把 `PBRT_DIR` 指到已有编译结果。
 
-## 3. 跑一帧
+## 3. 一键部署与验收
+
+```bash
+export SPOT_HOST=...
+scripts/deploy_cloud.sh
+```
+
+它会 rsync 代码、补装 pytest、确认场景与 GPU 版 pbrt，然后跑：
+
+- 全量单元测试 + 混沌恢复（fake 后端）；
+- E1 on GPU（tile 与参考 crop 必须逐位相同）。
+
+2026-12-11 在目标机执行结果：**58 passed / 2 skipped；GPU E1 2 passed**。
+
+## 4. 跑一帧（多实例）
 
 ```bash
 # 远端执行（SCENE_ROOT 指向场景根目录）
 scripts/cloud.sh run -- \
-  env SCENE_ROOT=/home/ubuntu/scenes \
-  python3 -m daqs.run_local --spec specs/pbrt_book.json --workers 8
+  env SCENE_ROOT=/root/scenes PATH=/root/pbrt-v4/build-gpu:$PATH \
+  python3 -m daqs.run_local --spec specs/pbrt_book_gpu.json --workers 1
+
+# 或者起多个长驻实例，让它们自己抢 chunk
+scripts/cloud.sh run -- \
+  'export PATH=/root/pbrt-v4/build-gpu:$PATH SCENE_ROOT=/root/scenes; \
+   cd /root/scheherazade; \
+   for i in 1 2 3 4; do nohup python3 -m daqs.instance \
+     --spec specs/pbrt_book_gpu.json --ttl 600 > /root/farm$i.log 2>&1 & done; \
+   wait; python3 -m daqs.run_local --spec specs/pbrt_book_gpu.json --merge-only'
 
 # 取回结果
 scripts/cloud.sh pull
 ```
+
+2026-12-11 实测：4 个实例分工 16/15/16/17 个 chunk，合并 sha256
+`4449a573…`，与单进程干净运行完全一致，claim 残留 0。
 
 `runs/` 里有 chunk 状态、合并图、coverage、manifest；`pull` 会一并同步。
 用 S3 时把 `specs` 里的 `state` 改成：
@@ -66,7 +91,20 @@ scripts/cloud.sh run -- \
 preemptor 在远端 kill 自己的子进程组，不影响 SSH 会话；结果写在
 `runs/preemptions/`，随 `pull` 回来。
 
-## 5. GPU 构建（可选）
+## 4.1 多机（真正分布式）的前提
+
+当前 `state.kind = "local"`，chunk 和 claim 都在**单台机器**的磁盘上，
+所以上面的 4 个实例是同一台机器上的多进程，不是多机。
+
+要让多台实例协作，必须把状态放到所有实例都能访问的地方：
+
+- `state.kind = "s3"` + 同一 bucket/prefix（代码已支持，`put_if_absent`
+  用 `If-None-Match: *` 做跨机 claim）；
+- 或者把 `runs/<name>/state` 挂到共享 NFS。
+
+没有共享状态时，多机各渲各的会在合并时因 spec/任务不一致而冲突。
+
+## 5. GPU 构建
 
 ```bash
 scripts/cloud.sh run -- \

@@ -24,12 +24,14 @@ from daqs import exr
 
 PBRT = os.environ.get("PBRT_BIN", "pbrt")
 SCENE = os.environ.get("SCENE_PATH", "")
+EXTRA_ARGS = os.environ.get("PBRT_EXTRA_ARGS", "").split()
 
 
 def _render(scene: Path, outfile: Path, bounds: str, spp: int = 16, seed: int = 1) -> np.ndarray:
     subprocess.run(
         [
             PBRT, str(scene),
+            *EXTRA_ARGS,
             "--spp", str(spp),
             "--seed", str(seed),
             "--pixelbounds", bounds,

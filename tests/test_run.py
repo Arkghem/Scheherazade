@@ -14,7 +14,8 @@ def _sha(path: Path) -> str:
 
 
 def _merged_pfm(spec) -> Path:
-    return next((Path(spec.out) / "final").glob("merged_*.pfm"))
+    files = list((Path(spec.out) / "final").glob("merged_*.pfm"))
+    return max(files, key=lambda p: int(p.name.split("spp")[1].split("_")[0]))
 
 
 def test_full_run_then_noop(make_spec):

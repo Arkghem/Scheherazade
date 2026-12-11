@@ -22,7 +22,8 @@ def _sha(path: Path) -> str:
 
 
 def _merged(spec) -> Path:
-    return next((Path(spec.out) / "final").glob("merged_*.pfm"))
+    files = list((Path(spec.out) / "final").glob("merged_*.pfm"))
+    return max(files, key=lambda p: int(p.name.split("spp")[1].split("_")[0]))
 
 
 def _spawn(spec_path: Path) -> subprocess.Popen:

@@ -82,6 +82,20 @@ U 形的左半支（细粒度减少中断损失）要等到 `mttf ≲ 2 s` 才�
 > `pbrt-book` 场景声明的是 `Sampler "halton"`，不是 ZSobol；CPU/GPU 的 E1 都逐位
 > 一致。换场景仍需重跑 E1，不能外推。
 
+## 云端部署（2026-12-11）
+
+- 目标机仍是 `cpod-1yo9rvdzbuh8`（RTX 4090 / 14 vCPU / 32 GiB），
+  GPU 版 pbrt 与 pbrt-book 场景都在。
+- 一键部署脚本 `scripts/deploy_cloud.sh`：rsync → 补 pytest → 查场景/GPU pbrt
+  → 全量测试 → GPU E1。
+- 云端验收：**58 passed / 2 skipped**；**GPU E1 2 passed**（tile 逐位一致）。
+- 4 个长驻实例并发跑 512 spp / 64 chunks：分工 **16/15/16/17**，
+  合并 sha256 `4449a573…` 与单进程干净运行相同，`.claims/` 残留 0。
+  心跳与日志在 `results/cloud/`。
+
+> 目前是**单机多实例**。跨机需要共享状态（S3 桶或 NFS）——
+> `S3Store` 已实现条件写 claim，只差 bucket/凭据。
+
 ## 关键决定
 
 1. **GPU 是主线**：spec 的 `render.extra_args` 带 `--gpu`，backend 无需改动；
