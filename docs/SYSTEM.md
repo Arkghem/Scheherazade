@@ -162,6 +162,11 @@ python3 -m daqs.instance --spec specs/pbrt_book_gpu.json --serve
 - 永远不存在"半张图被当成有效状态"：图先写临时文件，fsync、rename，
   再写 JSON commit marker；reader 只认成对文件。
 
+**模拟多机**：一台机器上起多个实例时，用 `--machine-id sim-N` 让它们互相视为
+不同主机，claim 的接管只能依赖 TTL（而不是本机 pid 检查）。每个实例的
+`out` 目录独立，唯一共享的是 state bucket。`scripts/simulate_farm.py`
+自动完成"起进程 → 杀一个 → 等租约 → 替补 → 合并 → 校验 sha"。
+
 **2026-12-09 GPU 真机演示**：2 个实例同时跑 64 chunks 的 512 spp 帧，
 第 12 s `SIGKILL` 其中一个（已提交 4 chunks），另一个实例接管其余 60 个 chunk
 并在 141.6 s 完成；第三个实例找不到工作，渲染 0；最终合并 sha256

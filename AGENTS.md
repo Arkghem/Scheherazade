@@ -76,6 +76,7 @@ scripts/economics.py  闭式 k*、E(k)、盈亏平衡
 scripts/measure.py    s / c / V / 吞吐
 scripts/cloud.sh      ssh/rsync 封装（环境变量）
 scripts/deploy_cloud.sh  一键部署：push + 测试 + GPU E1
+scripts/simulate_farm.py 单机多进程模拟多机：独立 out + 共享 bucket + 租约接管
 specs/                fake_smoke、pbrt_smoke、pbrt_book（CPU）、pbrt_book_gpu、pbrt_book_gpu_whole、ganesha_bench
 tests/                单元 + 属性 + 混沌恢复 + E1（需 pbrt）
 docs/                 PBRT_SETUP / SYSTEM / MEASUREMENTS / CLOUD

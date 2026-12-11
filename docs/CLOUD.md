@@ -91,20 +91,34 @@ scripts/cloud.sh run -- \
 preemptor 在远端 kill 自己的子进程组，不影响 SSH 会话；结果写在
 `runs/preemptions/`，随 `pull` 回来。
 
-## 4.1 多机（真正分布式）的前提
+## 4.1 单机多进程模拟多机
 
-当前 `state.kind = "local"`，chunk 和 claim 都在**单台机器**的磁盘上，
-所以上面的 4 个实例是同一台机器上的多进程，不是多机。
+我们只有一台机器，所以用**多个独立进程 + 一个共享 bucket** 模拟多机：
 
-要让多台实例协作，必须把状态放到所有实例都能访问的地方：
+- 每个 worker 进程有自己的 `out`（心跳、日志、临时文件），互不可见；
+- 唯一共享的是 bucket 目录（扮演对象存储），chunk 与 lease 都在里面；
+- 每个 worker 带不同的 `--machine-id`，claim 逻辑因此**不能**用"同机 pid 已死"
+  抄近路，只能等租约过期——这正是跨机行为；
+- 杀掉一个 worker 后，其余 worker / 替补实例在 TTL 后接管它未完成的 chunk。
 
-- `state.kind = "s3"` + 同一 bucket/prefix（代码已支持，`put_if_absent`
-  用 `If-None-Match: *` 做跨机 claim）；
-- 或者把 `runs/<name>/state` 挂到共享 NFS。
+一条命令跑完整个实验（起 N 个进程、杀一个、等租约、替补、合并、校验 sha）：
 
-没有共享状态时，多机各渲各的会在合并时因 spec/任务不一致而冲突。
+```bash
+python3 scripts/simulate_farm.py \
+  --spec specs/pbrt_book_gpu.json \
+  --root /root/farm_cloud \
+  --workers 4 --ttl 10 --kill-after 12 \
+  --expected-sha <干净运行的 sha256>
+```
 
-## 5. GPU 构建
+2026-12-11 云端实测：4 个模拟机分工 20/20/21 个 chunk，第 12 s 杀掉 sim-0，
+其余进程在 10 s 租约到期后接管；最终 64 chunks 全覆盖，sha256 `4449a573…`
+与干净运行一致，`min_weight=512`、holes=0。
+
+共享 bucket 用 POSIX `O_EXCL` 提供条件创建；生产环境把 `state.kind` 换成
+`s3` 即可得到同样的语义（`If-None-Match: *`），worker 代码不用改。
+
+## 5. GPU 构建## 5. GPU 构建
 
 ```bash
 scripts/cloud.sh run -- \

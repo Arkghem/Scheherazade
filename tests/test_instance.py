@@ -3,6 +3,7 @@ from __future__ import annotations
 import json
 import socket
 import threading
+import time
 from collections import Counter
 from pathlib import Path
 
@@ -54,6 +55,22 @@ def test_dead_owner_claim_is_stolen(make_spec):
     store.put(claim_key(task), json.dumps(payload).encode())
 
     assert alive.claim(task)
+
+
+def test_foreign_machine_claim_waits_for_ttl(make_spec):
+    """Simulated machines cannot check each other's pid; they wait for the lease."""
+    spec, store = _setup(make_spec)
+    task = next(iter(enumerate_tasks(spec)))
+    first = Instance(
+        spec, store, FakeBackend(spec), owner="a", machine_id="sim-a", ttl=0.05
+    )
+    second = Instance(
+        spec, store, FakeBackend(spec), owner="b", machine_id="sim-b", ttl=60
+    )
+    assert first.claim(task)
+    assert not second.claim(task)
+    time.sleep(0.08)
+    assert second.claim(task)
 
 
 def test_expired_claim_is_stolen(make_spec):

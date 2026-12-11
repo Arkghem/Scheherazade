@@ -86,6 +86,7 @@ class Instance:
         store,
         backend,
         owner: str | None = None,
+        machine_id: str | None = None,
         ttl: float = 900.0,
         poll_s: float = 2.0,
         max_chunks: int | None = None,
@@ -101,6 +102,11 @@ class Instance:
         self.exit_when_done = exit_when_done
         self.heartbeat_s = heartbeat_s
         self.owner = owner or f"{socket.gethostname()}-{os.getpid()}-{uuid.uuid4().hex[:6]}"
+        # Simulated machine identity.  With several processes on one box this
+        # makes them look like separate hosts to the claim logic: a dead
+        # worker is only reclaimed when its lease expires, not because its
+        # pid happens to be gone on the same OS.
+        self.machine_id = machine_id or socket.gethostname()
         self.stop = threading.Event()
         self.stats = InstanceStats()
         self._current: Task | None = None
@@ -115,7 +121,7 @@ class Instance:
         return json.dumps(
             {
                 "owner": self.owner,
-                "host": socket.gethostname(),
+                "host": self.machine_id,
                 "pid": os.getpid(),
                 "task": task.key,
                 "claimed_at": now,
@@ -131,7 +137,7 @@ class Instance:
             return True
         if float(meta.get("expires_at", 0)) < time.time():
             return True
-        if meta.get("host") == socket.gethostname() and not _pid_alive(
+        if meta.get("host") == self.machine_id and not _pid_alive(
             int(meta.get("pid", -1))
         ):
             return True
@@ -209,6 +215,7 @@ class Instance:
                     self._heartbeat_path(),
                     {
                         "owner": self.owner,
+                        "machine": self.machine_id,
                         "host": socket.gethostname(),
                         "pid": os.getpid(),
                         "state": "rendering" if self._current else "idle",
@@ -266,6 +273,7 @@ class Instance:
                 self._heartbeat_path(),
                 {
                     "owner": self.owner,
+                    "machine": self.machine_id,
                     "host": socket.gethostname(),
                     "pid": os.getpid(),
                     "state": "stopped",
@@ -299,6 +307,11 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--once", action="store_true", help="render one chunk and exit")
     parser.add_argument("--serve", action="store_true", help="keep polling when idle")
     parser.add_argument("--id", default=None, help="instance id (default host-pid-rand)")
+    parser.add_argument(
+        "--machine-id",
+        default=None,
+        help="simulated machine name; claims from other machines rely on TTL",
+    )
     parser.add_argument("--quiet", action="store_true")
     args = parser.parse_args(argv)
 
@@ -321,6 +334,7 @@ def main(argv: list[str] | None = None) -> int:
         store,
         backend,
         owner=args.id,
+        machine_id=args.machine_id,
         ttl=args.ttl,
         poll_s=args.poll,
         max_chunks=1 if args.once else args.max_chunks,

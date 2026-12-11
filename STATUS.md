@@ -96,6 +96,16 @@ U 形的左半支（细粒度减少中断损失）要等到 `mttf ≲ 2 s` 才�
 > 目前是**单机多实例**。跨机需要共享状态（S3 桶或 NFS）——
 > `S3Store` 已实现条件写 claim，只差 bucket/凭据。
 
+## 单机多进程模拟多机（2026-12-11）
+
+- 每个 worker 独立 `out`，只共享 `bucket`（状态与 claim）；`--machine-id sim-N`
+  让 claim 接管依赖 TTL，而不是同机 pid 检查。
+- `scripts/simulate_farm.py` 自动完成：起 4 个进程 → 第 12 s kill sim-0 →
+  等 10 s 租约 → 替补 → 合并 → 校验。
+- 结果：sim-1/2/3 各渲 20/20/21 chunks，64 chunks 全覆盖；
+  sha256 `4449a573…` 与干净运行完全一致；`min_weight=512`，holes=0。
+- 证据：`results/cloud/simulated_farm/`。
+
 ## 关键决定
 
 1. **GPU 是主线**：spec 的 `render.extra_args` 带 `--gpu`，backend 无需改动；

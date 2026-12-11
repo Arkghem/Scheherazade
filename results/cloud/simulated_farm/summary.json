@@ -1,0 +1,26 @@
+{
+  "workers": 4,
+  "ttl": 10.0,
+  "killed": "sim-0",
+  "rendered": {
+    "sim-0": null,
+    "sim-1": 20,
+    "sim-2": 20,
+    "sim-3": 21
+  },
+  "recovery_rendered": 0,
+  "final": "/root/farm_cloud/control/final/merged_spp0512_c00064.pfm",
+  "sha256": "4449a573ad0494fed3e810cffd7a46d31c2a53fd5fadc741f8acc2edbbe9f4a3",
+  "coverage": {
+    "covered": 2073600,
+    "covered_fraction": 1.0,
+    "expected_weight": 512,
+    "holes": 0,
+    "max_weight": 2048.0,
+    "mean_weight": 520.9244444444445,
+    "min_weight": 512.0,
+    "pixels": 2073600
+  },
+  "expected_sha": "4449a573ad0494fed3e810cffd7a46d31c2a53fd5fadc741f8acc2edbbe9f4a3",
+  "matches_expected": true
+}
