@@ -53,6 +53,8 @@ class Experiment:
         self.args = args
         self.root = Path(args.root)
         self.root.mkdir(parents=True, exist_ok=True)
+        self.width = args.width or args.resolution
+        self.height = args.height or args.resolution
         self.scene = Path(args.scene).resolve()
         self.gt = exr.read_pfm(args.gt).astype(np.float64)
         self.exposure = exr.suggest_exposure(self.gt)
@@ -77,7 +79,7 @@ class Experiment:
             "name": name,
             "backend": self.args.backend,
             "out": str(out),
-            "resolution": [self.args.resolution, self.args.resolution],
+            "resolution": [self.width, self.height],
             "tile": {"w": tile[0], "h": tile[1], "halo": halo},
             "sampling": {
                 "spp_chunk": spp_chunk,
@@ -88,7 +90,7 @@ class Experiment:
             "scene": str(self.scene),
             "render": {
                 "binary": "pbrt",
-                "nthreads": 1,
+                "nthreads": self.args.nthreads,
                 "timeout_s": 3600,
                 "extra_args": extra_args,
             },
@@ -223,9 +225,13 @@ class Experiment:
         print("== 1. separable ==")
         test = "1_separable"
         out = self.root / test / "run"
+        if self.args.fullframe:
+            tile, halo = (self.width, self.height), 0
+        else:
+            tile, halo = (self.args.tile, self.args.tile), 2
         spec = self.make_spec(
             "val_separable", out,
-            tile=(self.args.tile, self.args.tile), halo=2,
+            tile=tile, halo=halo,
             spp_chunk=self.args.spp, chunks=self.args.chunks, seed_base=101,
         )
         store = LocalStore(spec.state_root_path())
@@ -258,7 +264,7 @@ class Experiment:
         for proc in procs:
             proc.wait()
         final = merge(spec, store, require_complete=True)
-        png = self.root / test / "final_spp4096.png"
+        png = self.root / test / f"final_spp{final.spp:04d}.png"
         self.save_png(png, final.image)
         self.record(test, "final", final, png)
         self.montage(
@@ -272,11 +278,13 @@ class Experiment:
         out = self.root / test / "run"
         spec = self.make_spec(
             "val_additive", out,
-            tile=(self.args.resolution, self.args.resolution), halo=0,
+            tile=(self.width, self.height), halo=0,
             spp_chunk=self.args.spp, chunks=self.args.chunks, seed_base=101,
         )
         store = LocalStore(spec.state_root_path())
-        procs = [self.spawn(out, f"add-{i}") for i in range(4)]
+        procs = [
+            self.spawn(out, f"add-{i}") for i in range(self.args.additive_workers)
+        ]
         for proc in procs:
             proc.wait()
         assert self.committed(store) == spec.chunks_per_tile
@@ -301,7 +309,7 @@ class Experiment:
             out = self.root / test / f"session{i}"
             spec = self.make_spec(
                 f"val_recover_s{i}", out,
-                tile=(self.args.resolution, self.args.resolution), halo=0,
+                tile=(self.width, self.height), halo=0,
                 spp_chunk=self.args.spp, chunks=self.args.chunks, seed_base=seed,
             )
             store = LocalStore(spec.state_root_path())
@@ -311,7 +319,7 @@ class Experiment:
                 # One worker per session: a 2048^2 / 512 spp chunk takes ~18 s
                 # on the GPU, so killing at 35-55 s guarantees partial state.
                 procs = [self.spawn(out, f"s{i}-w0")]
-                delay = self.delay(35, 55)
+                delay = self.delay(self.args.recover_kill_min, self.args.recover_kill_max)
                 time.sleep(delay)
                 for proc in procs:
                     self.kill(proc)
@@ -337,7 +345,7 @@ class Experiment:
         for proc in procs:
             proc.wait()
         resumed = merge(spec0, store0, require_complete=True)
-        png = self.root / test / "resumed_session0_spp4096.png"
+        png = self.root / test / f"resumed_session0_spp{resumed.spp:04d}.png"
         self.save_png(png, resumed.image)
         self.record(test, "resumed_session0", resumed, png)
 
@@ -376,13 +384,23 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--scene", default=str(REPO_ROOT / "assets/killeroos/killeroo-gt-2048.pbrt"))
     parser.add_argument("--root", default="/root/validation")
     parser.add_argument("--seed", type=int, default=7)
-    parser.add_argument("--resolution", type=int, default=2048)
+    parser.add_argument("--resolution", type=int, default=2048,
+                        help="square resolution when --width/--height are not given")
+    parser.add_argument("--width", type=int, default=None)
+    parser.add_argument("--height", type=int, default=None)
+    parser.add_argument("--fullframe", action="store_true",
+                        help="separable test uses full-frame chunks instead of tiles")
     parser.add_argument("--tile", type=int, default=512)
     parser.add_argument("--spp", type=int, default=512)
     parser.add_argument("--backend", choices=["pbrt", "fake"], default="pbrt")
     parser.add_argument("--chunks", type=int, default=8)
     parser.add_argument("--kills", type=int, default=5)
+    parser.add_argument("--nthreads", type=int, default=1,
+                        help="pbrt CPU threads for scene load/BVH per chunk")
     parser.add_argument("--separable-workers", type=int, default=4)
+    parser.add_argument("--additive-workers", type=int, default=4)
+    parser.add_argument("--recover-kill-min", type=float, default=35.0)
+    parser.add_argument("--recover-kill-max", type=float, default=55.0)
     parser.add_argument("--kill-min", type=float, default=8.0)
     parser.add_argument("--kill-max", type=float, default=20.0)
     args = parser.parse_args(argv)

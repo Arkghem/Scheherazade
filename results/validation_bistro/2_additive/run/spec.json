@@ -1,0 +1,34 @@
+{
+  "name": "val_additive",
+  "backend": "pbrt",
+  "out": "/root/validation_bistro/2_additive/run",
+  "resolution": [
+    1920,
+    1080
+  ],
+  "tile": {
+    "w": 1920,
+    "h": 1080,
+    "halo": 0
+  },
+  "sampling": {
+    "spp_chunk": 32,
+    "chunks_per_tile": 8,
+    "seed_base": 101,
+    "seed_stride": 1000
+  },
+  "scene": "/root/scenes_industrial/bistro/bistro_vespa.pbrt",
+  "render": {
+    "binary": "pbrt",
+    "nthreads": 8,
+    "timeout_s": 3600,
+    "extra_args": [
+      "--gpu"
+    ]
+  },
+  "workers": 1,
+  "state": {
+    "kind": "local",
+    "root": "/root/validation_bistro/2_additive/run/state"
+  }
+}

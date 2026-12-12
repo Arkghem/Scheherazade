@@ -121,6 +121,19 @@ U 形的左半支（细粒度减少中断损失）要等到 `mttf ≲ 2 s` 才�
 - 总耗时 723 s（GPU 4090）。
 - 质量指标以固定曝光 tonemap 后的 PSNR8 为准；线性 PSNR 偏低是因为月亮高亮像素主导 RMSE。
 
+## 工业场景 bistro 验证（2026-12-12）
+
+- 场景：Amazon Lumberyard Bistro `bistro_vespa`，1.2 GB（292 MB 几何 + 853 MB 纹理），
+  1920×1080，ZSobol。
+- 三测：整帧 8 chunks × 32 spp = 256 spp，参考 1024 spp；总耗时 460 s。
+  - 可分：快照 32/64/128/160/256 spp 全部 100% 覆盖，PSNR8 20.49→22.58→24.80→25.50→27.04 dB；
+  - 可加：32→256 spp 同样曲线，每翻倍 +2.1~2.2 dB；
+  - 可恢复：四份 32 spp 残片，恢复一份到 256 spp = 27.04 dB；其余三份相加到 96 spp = 23.87 dB。
+- 工业主结果：bistro_vespa 4K（3840×2160）/ 24576 spp，GPU 墙钟 **1769 s（29.5 分钟）**。
+- 关键教训：bistro 单 chunk 用 `nthreads=1` 时场景加载 75 s；`nthreads=8` 后三测总耗时
+  从 >30 min 降到 460 s。重场景的 `s` 对线程数很敏感。
+- 报告：`results/validation_bistro/report.md`。
+
 ## 关键决定
 
 1. **GPU 是主线**：spec 的 `render.extra_args` 带 `--gpu`，backend 无需改动；

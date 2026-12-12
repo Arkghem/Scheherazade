@@ -1,0 +1,308 @@
+{
+  "1_separable": [
+    {
+      "label": "snap_round0",
+      "png": "/root/validation_bistro/1_separable/snapshots/snap_00_c001_spp0032.png",
+      "spp": 32,
+      "chunks": 1,
+      "sessions": 1,
+      "coverage": {
+        "pixels": 2073600,
+        "covered": 2073600,
+        "covered_fraction": 1.0,
+        "holes": 0,
+        "min_weight": 32.0,
+        "max_weight": 32.0,
+        "mean_weight": 32.0,
+        "expected_weight": 32
+      },
+      "covered_pixels": 2073600,
+      "rmse_masked": 0.11546191579733733,
+      "psnr_masked": 18.75122481526683
+    },
+    {
+      "label": "snap_round1",
+      "png": "/root/validation_bistro/1_separable/snapshots/snap_01_c002_spp0064.png",
+      "spp": 64,
+      "chunks": 2,
+      "sessions": 1,
+      "coverage": {
+        "pixels": 2073600,
+        "covered": 2073600,
+        "covered_fraction": 1.0,
+        "holes": 0,
+        "min_weight": 64.0,
+        "max_weight": 64.0,
+        "mean_weight": 64.0,
+        "expected_weight": 64
+      },
+      "covered_pixels": 2073600,
+      "rmse_masked": 0.08392039654132016,
+      "psnr_masked": 21.522649453558724
+    },
+    {
+      "label": "snap_round2",
+      "png": "/root/validation_bistro/1_separable/snapshots/snap_02_c004_spp0128.png",
+      "spp": 128,
+      "chunks": 4,
+      "sessions": 1,
+      "coverage": {
+        "pixels": 2073600,
+        "covered": 2073600,
+        "covered_fraction": 1.0,
+        "holes": 0,
+        "min_weight": 128.0,
+        "max_weight": 128.0,
+        "mean_weight": 128.0,
+        "expected_weight": 128
+      },
+      "covered_pixels": 2073600,
+      "rmse_masked": 0.06509555961277849,
+      "psnr_masked": 23.728972702196486
+    },
+    {
+      "label": "snap_round3",
+      "png": "/root/validation_bistro/1_separable/snapshots/snap_03_c005_spp0160.png",
+      "spp": 160,
+      "chunks": 5,
+      "sessions": 1,
+      "coverage": {
+        "pixels": 2073600,
+        "covered": 2073600,
+        "covered_fraction": 1.0,
+        "holes": 0,
+        "min_weight": 160.0,
+        "max_weight": 160.0,
+        "mean_weight": 160.0,
+        "expected_weight": 160
+      },
+      "covered_pixels": 2073600,
+      "rmse_masked": 0.06146162059303661,
+      "psnr_masked": 24.22791985284755
+    },
+    {
+      "label": "final",
+      "png": "/root/validation_bistro/1_separable/final_spp4096.png",
+      "spp": 256,
+      "chunks": 8,
+      "sessions": 1,
+      "coverage": {
+        "pixels": 2073600,
+        "covered": 2073600,
+        "covered_fraction": 1.0,
+        "holes": 0,
+        "min_weight": 256.0,
+        "max_weight": 256.0,
+        "mean_weight": 256.0,
+        "expected_weight": 256
+      },
+      "covered_pixels": 2073600,
+      "rmse_masked": 0.054644961747974514,
+      "psnr_masked": 25.24899747425646
+    }
+  ],
+  "2_additive": [
+    {
+      "label": "merge_1_chunks",
+      "png": "/root/validation_bistro/2_additive/merged_spp0032_c01.png",
+      "spp": 32,
+      "chunks": 1,
+      "sessions": 1,
+      "coverage": {
+        "pixels": 2073600,
+        "covered": 2073600,
+        "covered_fraction": 1.0,
+        "holes": 0,
+        "min_weight": 32.0,
+        "max_weight": 32.0,
+        "mean_weight": 32.0,
+        "expected_weight": 32
+      },
+      "covered_pixels": 2073600,
+      "rmse_masked": 0.11546191579733733,
+      "psnr_masked": 18.75122481526683
+    },
+    {
+      "label": "merge_2_chunks",
+      "png": "/root/validation_bistro/2_additive/merged_spp0064_c02.png",
+      "spp": 64,
+      "chunks": 2,
+      "sessions": 1,
+      "coverage": {
+        "pixels": 2073600,
+        "covered": 2073600,
+        "covered_fraction": 1.0,
+        "holes": 0,
+        "min_weight": 64.0,
+        "max_weight": 64.0,
+        "mean_weight": 64.0,
+        "expected_weight": 64
+      },
+      "covered_pixels": 2073600,
+      "rmse_masked": 0.08392039654132016,
+      "psnr_masked": 21.522649453558724
+    },
+    {
+      "label": "merge_4_chunks",
+      "png": "/root/validation_bistro/2_additive/merged_spp0128_c04.png",
+      "spp": 128,
+      "chunks": 4,
+      "sessions": 1,
+      "coverage": {
+        "pixels": 2073600,
+        "covered": 2073600,
+        "covered_fraction": 1.0,
+        "holes": 0,
+        "min_weight": 128.0,
+        "max_weight": 128.0,
+        "mean_weight": 128.0,
+        "expected_weight": 128
+      },
+      "covered_pixels": 2073600,
+      "rmse_masked": 0.06772383304646921,
+      "psnr_masked": 23.385169391704785
+    },
+    {
+      "label": "merge_8_chunks",
+      "png": "/root/validation_bistro/2_additive/merged_spp0256_c08.png",
+      "spp": 256,
+      "chunks": 8,
+      "sessions": 1,
+      "coverage": {
+        "pixels": 2073600,
+        "covered": 2073600,
+        "covered_fraction": 1.0,
+        "holes": 0,
+        "min_weight": 256.0,
+        "max_weight": 256.0,
+        "mean_weight": 256.0,
+        "expected_weight": 256
+      },
+      "covered_pixels": 2073600,
+      "rmse_masked": 0.054644961747974514,
+      "psnr_masked": 25.24899747425646
+    }
+  ],
+  "3_recoverable": [
+    {
+      "label": "session0_partial",
+      "png": "/root/validation_bistro/3_recoverable/session0_partial_spp0032.png",
+      "spp": 32,
+      "chunks": 1,
+      "sessions": 1,
+      "coverage": {
+        "pixels": 2073600,
+        "covered": 2073600,
+        "covered_fraction": 1.0,
+        "holes": 0,
+        "min_weight": 32.0,
+        "max_weight": 32.0,
+        "mean_weight": 32.0,
+        "expected_weight": 32
+      },
+      "covered_pixels": 2073600,
+      "rmse_masked": 0.11546191579733733,
+      "psnr_masked": 18.75122481526683
+    },
+    {
+      "label": "session1_partial",
+      "png": "/root/validation_bistro/3_recoverable/session1_partial_spp0032.png",
+      "spp": 32,
+      "chunks": 1,
+      "sessions": 1,
+      "coverage": {
+        "pixels": 2073600,
+        "covered": 2073600,
+        "covered_fraction": 1.0,
+        "holes": 0,
+        "min_weight": 32.0,
+        "max_weight": 32.0,
+        "mean_weight": 32.0,
+        "expected_weight": 32
+      },
+      "covered_pixels": 2073600,
+      "rmse_masked": 0.11404789185399984,
+      "psnr_masked": 18.858254762702686
+    },
+    {
+      "label": "session2_partial",
+      "png": "/root/validation_bistro/3_recoverable/session2_partial_spp0032.png",
+      "spp": 32,
+      "chunks": 1,
+      "sessions": 1,
+      "coverage": {
+        "pixels": 2073600,
+        "covered": 2073600,
+        "covered_fraction": 1.0,
+        "holes": 0,
+        "min_weight": 32.0,
+        "max_weight": 32.0,
+        "mean_weight": 32.0,
+        "expected_weight": 32
+      },
+      "covered_pixels": 2073600,
+      "rmse_masked": 0.11462130960846886,
+      "psnr_masked": 18.81469267616209
+    },
+    {
+      "label": "session3_partial",
+      "png": "/root/validation_bistro/3_recoverable/session3_partial_spp0032.png",
+      "spp": 32,
+      "chunks": 1,
+      "sessions": 1,
+      "coverage": {
+        "pixels": 2073600,
+        "covered": 2073600,
+        "covered_fraction": 1.0,
+        "holes": 0,
+        "min_weight": 32.0,
+        "max_weight": 32.0,
+        "mean_weight": 32.0,
+        "expected_weight": 32
+      },
+      "covered_pixels": 2073600,
+      "rmse_masked": 0.1148073959262164,
+      "psnr_masked": 18.800602673171564
+    },
+    {
+      "label": "resumed_session0",
+      "png": "/root/validation_bistro/3_recoverable/resumed_session0_spp4096.png",
+      "spp": 256,
+      "chunks": 8,
+      "sessions": 1,
+      "coverage": {
+        "pixels": 2073600,
+        "covered": 2073600,
+        "covered_fraction": 1.0,
+        "holes": 0,
+        "min_weight": 256.0,
+        "max_weight": 256.0,
+        "mean_weight": 256.0,
+        "expected_weight": 256
+      },
+      "covered_pixels": 2073600,
+      "rmse_masked": 0.054644961747974514,
+      "psnr_masked": 25.24899747425646
+    },
+    {
+      "label": "merged_partials_1to3",
+      "png": "/root/validation_bistro/3_recoverable/merged_partials_sessions1to3.png",
+      "spp": 96,
+      "chunks": 3,
+      "sessions": 3,
+      "coverage": {
+        "pixels": 2073600,
+        "covered": 2073600,
+        "covered_fraction": 1.0,
+        "holes": 0,
+        "min_weight": 96.0,
+        "max_weight": 96.0,
+        "mean_weight": 96.0,
+        "expected_weight": 96
+      },
+      "covered_pixels": 2073600,
+      "rmse_masked": 0.07305720757995966,
+      "psnr_masked": 22.726738631474962
+    }
+  ]
+}

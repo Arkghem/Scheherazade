@@ -1,0 +1,11 @@
+{
+  "failed": 0,
+  "host": "cpod-1yo9rvdzbuh8",
+  "machine": "s0-w1",
+  "owner": "cpod-1yo9rvdzbuh8-2087-11d85e",
+  "pid": 2087,
+  "rendered": 3,
+  "state": "stopped",
+  "updated_at": "2026-12-12T02:35:52+0000",
+  "wall_s": 60.74429450370371
+}
