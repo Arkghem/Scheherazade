@@ -1,0 +1,34 @@
+{
+  "name": "val_separable",
+  "backend": "pbrt",
+  "out": "/root/validation_frame16w1/1_separable/run",
+  "resolution": [
+    2048,
+    2048
+  ],
+  "tile": {
+    "w": 2048,
+    "h": 2048,
+    "halo": 2
+  },
+  "sampling": {
+    "spp_chunk": 256,
+    "chunks_per_tile": 16,
+    "seed_base": 101,
+    "seed_stride": 1000
+  },
+  "scene": "/root/scheherazade/assets/killeroos/killeroo-gt-2048.pbrt",
+  "render": {
+    "binary": "pbrt",
+    "nthreads": 1,
+    "timeout_s": 3600,
+    "extra_args": [
+      "--gpu"
+    ]
+  },
+  "workers": 1,
+  "state": {
+    "kind": "local",
+    "root": "/root/validation_frame16w1/1_separable/run/state"
+  }
+}

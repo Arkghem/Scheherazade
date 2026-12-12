@@ -229,11 +229,11 @@ class Experiment:
             spp_chunk=self.args.spp, chunks=self.args.chunks, seed_base=101,
         )
         store = LocalStore(spec.state_root_path())
-        workers = 4
+        workers = self.args.separable_workers
         procs = [self.spawn(out, f"sim-{i}") for i in range(workers)]
 
         for round_no in range(self.args.kills):
-            delay = self.delay(8, 20)
+            delay = self.delay(self.args.kill_min, self.args.kill_max)
             time.sleep(delay)
             victim = self.rng.randrange(workers)
             before = self.committed(store)
@@ -382,6 +382,9 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--backend", choices=["pbrt", "fake"], default="pbrt")
     parser.add_argument("--chunks", type=int, default=8)
     parser.add_argument("--kills", type=int, default=5)
+    parser.add_argument("--separable-workers", type=int, default=4)
+    parser.add_argument("--kill-min", type=float, default=8.0)
+    parser.add_argument("--kill-max", type=float, default=20.0)
     args = parser.parse_args(argv)
 
     Experiment(args).run(args.test)

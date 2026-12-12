@@ -37,6 +37,32 @@
 结论：**渲染可分成立**。任意时刻杀掉一个 worker，已提交部分是完整、可合并、可继续的；
 没有"半张图被当成有效状态"。
 
+### 1.1 整帧 chunk：任意终止都看到全貌
+
+上面是"空间 tile + 每轮 512 spp"，早期必然有 tile 空洞。若把 chunk 改成**整帧**：
+
+```json
+"tile": {"w": 2048, "h": 2048, "halo": 0},
+"sampling": {"spp_chunk": 256, "chunks_per_tile": 16}
+```
+
+每个 chunk 覆盖全部像素，合并后任意时刻都是完整图像。实测（1 worker，4 次随机 kill）：
+
+| 快照 | chunks | spp | coverage |
+|---|---|---|---|
+| round0 | 1 | 256 | **100%** |
+| round1 | 1 | 256 | **100%** |
+| round2 | 2 | 512 | **100%** |
+| round3 | 3 | 768 | **100%** |
+| 最终 | 16 | 4096 | 100% |
+
+montage：`results/validation/fullframe/montage.png`；5 张图都是完整画面，
+只是噪声随 spp 下降。`8×512` 是同一配置改 `spp_chunk=512, chunks_per_tile=8`。
+
+代价：一个整帧 chunk 的 GPU 工作约 8–10 s（2048²×256），kill 最多损失这一块；
+而 512² tile chunk 只有约 1 s，但早期图有洞。**要"随时看全貌"就用整帧 chunk，
+要"最小丢失"就切 tile；两者不能同时最优。**
+
 ---
 
 ## 2. 可加：低 spp 图累加
