@@ -131,5 +131,6 @@ def test_missing_scene_is_rejected(tmp_path, stub_pbrt):
     binary, _ = stub_pbrt
     spec = make_spec(tmp_path, binary)
     (tmp_path / "scene" / "book.pbrt").unlink()
+    task = next(iter(enumerate_tasks(spec)))
     with pytest.raises(BackendError, match="scene not found"):
-        PbrtBackend(spec)
+        PbrtBackend(spec).render(task)

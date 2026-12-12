@@ -272,17 +272,35 @@ def main(argv: list[str] | None = None) -> int:
                 finally:
                     backend.close()
 
-            result = merge(spec, store)
-            paths = write_outputs(spec, result, out / "final")
-            coverage = result.coverage
-            LOG.info(
-                "merged %d chunks, %d spp, coverage %.2f%% (holes=%d)",
-                result.chunks, result.spp, 100 * coverage["covered_fraction"],
-                coverage["holes"],
-            )
-            print(paths["pfm"])
+            frames = spec.frame_numbers
+            merged_frames = []
+            if len(frames) == 1:
+                result = merge(spec, store)
+                paths = write_outputs(spec, result, out / "final")
+                merged_frames.append(paths)
+                coverage = result.coverage
+                LOG.info(
+                    "merged %d chunks, %d spp, coverage %.2f%% (holes=%d)",
+                    result.chunks, result.spp,
+                    100 * coverage["covered_fraction"], coverage["holes"],
+                )
+                print(paths["pfm"])
+            else:
+                for frame in frames:
+                    result = merge(spec, store, frame=frame)
+                    paths = write_outputs(
+                        spec, result, out / "final" / f"f{frame:04d}"
+                    )
+                    merged_frames.append(paths)
+                    coverage = result.coverage
+                    LOG.info(
+                        "frame %04d: merged %d chunks, %d spp, coverage %.2f%%",
+                        frame, result.chunks, result.spp,
+                        100 * coverage["covered_fraction"],
+                    )
+                print(out / "final")
 
-            if args.snapshots > 0:
+            if args.snapshots > 0 and len(frames) == 1:
                 levels = snapshot_levels(spec.chunks_per_tile, args.snapshots)
                 rows = merge_incremental(
                     spec, store, out / "incremental", levels,
@@ -297,6 +315,8 @@ def main(argv: list[str] | None = None) -> int:
                         "snapshot %d spp: psnr=%.2f dB rmse=%.5f -> %s",
                         row["spp"], row["psnr"], row["rmse"], row["png"],
                     )
+            elif args.snapshots > 0:
+                LOG.warning("--snapshots is only supported for single-frame specs")
 
             remaining = _missing_tasks(spec, store, verify=False)
             if remaining:

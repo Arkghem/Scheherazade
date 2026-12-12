@@ -57,9 +57,12 @@ class MergeResult:
     coverage: dict
     tile_count: int
     session_count: int = 1
+    frame: int | None = None
 
 
-def load_records(spec: Spec, store, upto_chunk: int | None = None) -> list[ChunkRecord]:
+def load_records(
+    spec: Spec, store, upto_chunk: int | None = None, frame: int | None = None
+) -> list[ChunkRecord]:
     records: list[ChunkRecord] = []
     for key in store.list(""):
         if not CHUNK_KEY_RE.match(key):
@@ -77,8 +80,14 @@ def load_records(spec: Spec, store, upto_chunk: int | None = None) -> list[Chunk
                 f"{key}: spec hash {meta.get('spec_hash')!r} does not match "
                 f"{spec.hash!r}; refusing to mix chunks from different specs"
             )
-        if meta.get("frame") != spec.frame:
-            raise MergeError(f"{key}: frame {meta.get('frame')} != {spec.frame}")
+        meta_frame = int(meta.get("frame"))
+        if meta_frame not in spec.frame_numbers:
+            raise MergeError(
+                f"{key}: frame {meta_frame} is not part of this spec "
+                f"({spec.frame_numbers[:3]}...)"
+            )
+        if frame is not None and meta_frame != frame:
+            continue
 
         chunk = int(meta["chunk"])
         if upto_chunk is not None and chunk >= upto_chunk:
@@ -182,6 +191,7 @@ def _compat_signature(spec: Spec) -> tuple:
         spec.backend,
         spec.binary,
         spec.extra_args,
+        spec.frame_numbers,
     )
 
 
@@ -201,6 +211,7 @@ def merge_many(
     sessions: list[tuple[Spec, object]],
     upto_chunk: int | None = None,
     require_complete: bool = False,
+    frame: int | None = None,
 ) -> MergeResult:
     """Merge independent sessions of the same frame.
 
@@ -213,6 +224,8 @@ def merge_many(
     check_compatible([spec for spec, _store in sessions])
     if upto_chunk is not None and len(sessions) != 1:
         raise MergeError("upto_chunk is only supported for a single session")
+    if frame is None and any(spec.frame_count > 1 for spec, _store in sessions):
+        raise MergeError("multi-frame spec: pass frame=... to merge one frame")
 
     # Deterministic accumulation order, independent of caller order.
     ordered = sorted(sessions, key=lambda item: (item[0].seed_base, item[0].name, item[0].hash))
@@ -220,8 +233,11 @@ def merge_many(
     accum: Accumulator | None = None
     chunks = 0
     for spec, store in ordered:
-        records = load_records(spec, store, upto_chunk=upto_chunk)
-        expected = spec.task_count if upto_chunk is None else upto_chunk * spec.tile_count
+        records = load_records(spec, store, upto_chunk=upto_chunk, frame=frame)
+        per_frame = spec.tile_count * (
+            spec.chunks_per_tile if upto_chunk is None else upto_chunk
+        )
+        expected = per_frame
         if require_complete and len(records) != expected:
             raise MergeError(
                 f"session {spec.name}: {len(records)} chunks committed, "
@@ -244,6 +260,7 @@ def merge_many(
         coverage=accum.coverage(spp),
         tile_count=ordered[0][0].tile_count,
         session_count=len(ordered),
+        frame=frame if frame is not None else ordered[0][0].frame,
     )
 
 
@@ -252,11 +269,17 @@ def merge(
     store,
     upto_chunk: int | None = None,
     require_complete: bool = False,
+    frame: int | None = None,
 ) -> MergeResult:
+    if frame is None:
+        if spec.frame_count != 1:
+            raise MergeError("multi-frame spec: pass frame=... to merge one frame")
+        frame = spec.frame_numbers[0]
     return merge_many(
         [(spec, store)],
         upto_chunk=upto_chunk,
         require_complete=require_complete,
+        frame=frame,
     )
 
 
@@ -296,6 +319,7 @@ def write_outputs(
             "spec_hash": spec.hash,
             "chunks": result.chunks,
             "sessions": result.session_count,
+            "frame": result.frame,
             "tiles": result.tile_count,
             "spp": result.spp,
             "coverage": result.coverage,

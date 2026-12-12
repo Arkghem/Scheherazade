@@ -1,0 +1,38 @@
+{
+  "name": "seq_sep",
+  "backend": "pbrt",
+  "out": "/root/validation_sequence/1_separable",
+  "resolution": [
+    480,
+    270
+  ],
+  "tile": {
+    "w": 480,
+    "h": 270,
+    "halo": 0
+  },
+  "sampling": {
+    "spp_chunk": 8,
+    "chunks_per_tile": 4,
+    "seed_base": 101,
+    "seed_stride": 1000
+  },
+  "scene": "/root/scenes_industrial/sportscar/frame{frame:03d}.pbrt",
+  "frames": {
+    "start": 0,
+    "end": 99
+  },
+  "render": {
+    "binary": "pbrt",
+    "nthreads": 4,
+    "timeout_s": 1200,
+    "extra_args": [
+      "--gpu"
+    ]
+  },
+  "workers": 1,
+  "state": {
+    "kind": "local",
+    "root": "/root/validation_sequence/1_separable/state"
+  }
+}

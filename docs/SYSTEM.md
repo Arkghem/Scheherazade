@@ -20,12 +20,13 @@
 
 ## 3. 任务枚举
 
-**s-major**：chunk 轮次在外层，tile 在内层。
+**s-major**：chunk 轮次在外层；多帧时 frame 在中间，tile 在内层。
 
 ```
-for s in 0..S-1:          # chunk round
-    for tile in tiles:    # 所有 tile
-        task(tile, s)
+for s in 0..S-1:              # chunk round
+    for frame in frames:      # 多帧：先让每帧都拿到这一轮
+        for tile in tiles:    # 所有 tile
+            task(frame, tile, s)
 ```
 
 这样第一轮结束时就有一张"全覆盖但很噪"的图，而不是"几块清晰、其余全黑"。

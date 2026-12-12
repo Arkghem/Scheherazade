@@ -111,10 +111,6 @@ class FakeBackend:
 class PbrtBackend:
     def __init__(self, spec: Spec) -> None:
         self.spec = spec
-        self.scene = spec.resolve_scene()
-        if not self.scene.is_file():
-            raise BackendError(f"scene not found: {self.scene}")
-        self.cwd = self.scene.parent
         resolved = shutil.which(spec.binary)
         if resolved is None and not Path(spec.binary).exists():
             raise BackendError(
@@ -125,6 +121,10 @@ class PbrtBackend:
 
     def render(self, task: Task) -> RenderResult:
         started = time.perf_counter()
+        scene = self.spec.resolve_scene(task.frame)
+        if not scene.is_file():
+            raise BackendError(f"scene not found for frame {task.frame}: {scene}")
+        cwd = scene.parent
         x0, y0, x1, y1 = task.bounds
 
         fd, tmp_name = tempfile.mkstemp(
@@ -135,7 +135,7 @@ class PbrtBackend:
 
         cmd = [
             self.binary,
-            str(self.scene),
+            str(scene),
             "--spp", str(task.spp),
             "--seed", str(task.seed),
             "--pixelbounds", f"{x0},{x1},{y0},{y1}",
@@ -147,7 +147,7 @@ class PbrtBackend:
         try:
             completed = subprocess.run(
                 cmd,
-                cwd=self.cwd,
+                cwd=cwd,
                 capture_output=True,
                 text=True,
                 timeout=self.spec.timeout_s,

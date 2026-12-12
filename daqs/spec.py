@@ -125,7 +125,9 @@ class Spec:
     seed_stride: int
     workers: int
     frame: int
+    frames: tuple[int, ...]
     scene: str | None
+    scene_pattern: str | None
     scene_root: str | None
     binary: str
     nthreads: int
@@ -161,8 +163,16 @@ class Spec:
         return len(self.tiles)
 
     @property
+    def frame_numbers(self) -> tuple[int, ...]:
+        return self.frames or (self.frame,)
+
+    @property
+    def frame_count(self) -> int:
+        return len(self.frame_numbers)
+
+    @property
     def task_count(self) -> int:
-        return self.tile_count * self.chunks_per_tile
+        return self.tile_count * self.chunks_per_tile * self.frame_count
 
     @property
     def content_hash(self) -> str:
@@ -181,6 +191,8 @@ class Spec:
             "name": self.name,
             "backend": self.backend,
             "frame": self.frame,
+            "frames": list(self.frames),
+            "scene_pattern": self.scene_pattern,
             "resolution": list(self.resolution),
             "tile": {"w": self.tile_w, "h": self.tile_h, "halo": self.halo},
             "sampling": {
@@ -194,10 +206,14 @@ class Spec:
         }
 
     # ---- paths -------------------------------------------------------
-    def resolve_scene(self) -> Path:
-        if not self.scene:
+    def resolve_scene(self, frame: int | None = None) -> Path:
+        pattern = self.scene_pattern or self.scene
+        if not pattern:
             raise SpecError("spec has no scene path")
-        path = Path(self.scene)
+        target = pattern
+        if "{frame" in pattern:
+            target = pattern.format(frame=self.frame if frame is None else frame)
+        path = Path(target)
         if path.is_absolute():
             return path
         root = self.scene_root or os.environ.get("SCENE_ROOT")
@@ -207,6 +223,9 @@ class Spec:
             )
         return Path(root) / path
 
+    def scene_for_frame(self, frame: int) -> Path:
+        return self.resolve_scene(frame)
+
     def state_root_path(self) -> Path:
         if self.state_kind == "local":
             return Path(self.state_root or (Path(self.out) / "state"))
@@ -215,8 +234,9 @@ class Spec:
     def summary(self) -> str:
         return (
             f"{self.name}: {self.width}x{self.height}, "
-            f"{self.tile_count} tiles x {self.chunks_per_tile} chunks = "
-            f"{self.task_count} tasks, {self.spp_total} spp total"
+            f"{self.frame_count} frames x {self.tile_count} tiles x "
+            f"{self.chunks_per_tile} chunks = {self.task_count} tasks, "
+            f"{self.spp_total} spp total"
         )
 
 
@@ -292,6 +312,34 @@ def spec_from_dict(data: dict[str, Any]) -> Spec:
     )
 
     frame = _positive_int(data.get("frame", 1), "frame")
+
+    frames_raw = data.get("frames")
+    frames: tuple[int, ...] = ()
+    if frames_raw is None:
+        frames = ()
+    elif isinstance(frames_raw, (list, tuple)):
+        if not all(
+            isinstance(f, int) and not isinstance(f, bool) and f >= 0
+            for f in frames_raw
+        ):
+            raise SpecError('"frames" list must contain non-negative integers')
+        frames = tuple(sorted(set(int(f) for f in frames_raw)))
+    elif isinstance(frames_raw, dict):
+        start = _non_negative_int(frames_raw.get("start", 0), "frames.start")
+        end = _non_negative_int(frames_raw.get("end", start), "frames.end")
+        step = _positive_int(frames_raw.get("step", 1), "frames.step")
+        if end < start:
+            raise SpecError('"frames.end" must be >= "frames.start"')
+        frames = tuple(range(start, end + 1, step))
+    else:
+        raise SpecError('"frames" must be a list or {"start","end","step"}')
+    if frames and len(frames) < 1:
+        raise SpecError('"frames" must not be empty')
+
+    scene_pattern = data.get("scene_pattern")
+    if scene_pattern is not None and not isinstance(scene_pattern, str):
+        raise SpecError('"scene_pattern" must be a string')
+
     workers = _positive_int(data.get("workers", 1), "workers")
 
     scene_raw = data.get("scene")
@@ -316,8 +364,13 @@ def spec_from_dict(data: dict[str, Any]) -> Spec:
     elif scene_raw is not None:
         raise SpecError('"scene" must be a string or an object')
 
-    if backend == "pbrt" and not scene:
+    if backend == "pbrt" and not scene and not scene_pattern:
         raise SpecError('backend "pbrt" requires a scene path')
+    if frames and "{frame" not in (scene_pattern or scene or ""):
+        raise SpecError(
+            "multi-frame specs need a scene path containing {frame} "
+            "(or an explicit scene_pattern)"
+        )
 
     render = _section(data, "render")
     binary = str(render.get("binary", "pbrt"))
@@ -376,7 +429,9 @@ def spec_from_dict(data: dict[str, Any]) -> Spec:
         seed_stride=seed_stride,
         workers=workers,
         frame=frame,
+        frames=frames,
         scene=scene,
+        scene_pattern=scene_pattern,
         scene_root=scene_root,
         binary=binary,
         nthreads=nthreads,
@@ -414,17 +469,18 @@ def enumerate_tasks(spec: Spec, upto_chunk: int | None = None) -> Iterator[Task]
     limit = spec.chunks_per_tile if upto_chunk is None else min(upto_chunk, spec.chunks_per_tile)
     for chunk in range(limit):
         seed = spec.seed_base + chunk * spec.seed_stride
-        for tile in tiles:
-            x0, y0, w, h = render_bounds(tile, spec.halo, spec.resolution)
-            yield Task(
-                frame=spec.frame,
-                tile=tile,
-                chunk=chunk,
-                seed=seed,
-                spp=spec.spp_chunk,
-                halo=spec.halo,
-                x0=x0,
-                y0=y0,
-                w=w,
-                h=h,
-            )
+        for frame in spec.frame_numbers:
+            for tile in tiles:
+                x0, y0, w, h = render_bounds(tile, spec.halo, spec.resolution)
+                yield Task(
+                    frame=frame,
+                    tile=tile,
+                    chunk=chunk,
+                    seed=seed,
+                    spp=spec.spp_chunk,
+                    halo=spec.halo,
+                    x0=x0,
+                    y0=y0,
+                    w=w,
+                    h=h,
+                )

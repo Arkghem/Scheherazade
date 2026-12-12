@@ -45,7 +45,10 @@ E1 逐位一致、3 次 `SIGKILL` 后 sha256 一致，并产出 1920×1080 / 512
 
 ## 实现要点（硬性）
 
-- **任务按 s-major 枚举**（chunk 轮次在外层）。tile 在外层会让部分交付的图"一块清晰、其余空白"
+- **任务按 s-major 枚举**（chunk 轮次在外层，其次 frame，最后 tile）。tile 在外层会让
+  部分交付的图"一块清晰、其余空白"；多帧时先让所有帧拿到第一轮样本，快照才是完整序列
+- **多帧序列**：spec 用 `"frames": {"start": 0, "end": 99}` + `"scene": "...frame{frame:03d}.pbrt"`；
+  任务 key 里的 `f0000` 区分帧，实例/claim/恢复天然跨帧工作
 - **每个 chunk 用不同 `--seed`**；同 seed 同 spp 会产生相同样本，合并等于白做
 - **降噪只在合并后对全帧做一次**；chunk 阶段降噪会撕裂 tile 边界
 - **halo 不裁剪**，重叠区正常累加（权重也累加），接缝自动消失；halo ≥ 重建滤波器半径，否则边缘变暗
@@ -79,8 +82,9 @@ scripts/measure.py    s / c / V / 吞吐
 scripts/cloud.sh      ssh/rsync 封装（环境变量）
 scripts/deploy_cloud.sh  一键部署：push + 测试 + GPU E1
 scripts/simulate_farm.py 单机多进程模拟多机：独立 out + 共享 bucket + 租约接管
-scripts/validation_experiments.py 可分/可加/可恢复三测编排
-specs/                fake_smoke、pbrt_smoke、pbrt_book（CPU）、pbrt_book_gpu、pbrt_book_gpu_whole、ganesha_bench
+scripts/validation_experiments.py 单帧三测编排
+scripts/validation_sequence.py    100 帧序列三测 + OIDN 降噪
+specs/                fake_smoke、pbrt_book、pbrt_book_gpu、ganesha_bench、sportscar_seq（100 帧）
 tests/                单元 + 属性 + 混沌恢复 + E1（需 pbrt）
 docs/                 PBRT_SETUP / SYSTEM / MEASUREMENTS / CLOUD
 results/demo/         最终演示图
@@ -91,7 +95,7 @@ python3 -m daqs.run_local --spec specs/fake_smoke.json        # 协议冒烟，�
 python3 -m daqs.run_local --spec specs/pbrt_book.json         # 真渲染（需 pbrt + SCENE_ROOT）
 python3 -m daqs.run_local --spec specs/pbrt_book.json --max-chunks 40   # 部分交付，退出码 2
 python3 -m daqs.run_local --spec specs/pbrt_book.json --merge-only --snapshots 4
-python3 -m daqs.instance --spec specs/pbrt_book_gpu.json --ttl 600   # 长驻 worker
+python3 -m daqs.instance --spec specs/sportscar_seq.json --ttl 600   # 100 帧序列 worker
 python3 scripts/preemptor.py --spec specs/fake_smoke.json --mttf 60 --max-kills 20
 ```
 

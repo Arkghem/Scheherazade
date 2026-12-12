@@ -134,6 +134,36 @@ U 形的左半支（细粒度减少中断损失）要等到 `mttf ≲ 2 s` 才�
   从 >30 min 降到 460 s。重场景的 `s` 对线程数很敏感。
 - 报告：`results/validation_bistro/report.md`。
 
+## 最终报告与补测（2026-12-12）
+
+- 报告：`report/main.pdf`（5 页，A4，英文），源码 `report/main.tex`，图由
+  `report/make_figures.py` 从 JSON/PNG 生成；数字审计见 `report/NUMBERS.md`。
+- 同一天、同一台 4090 补测：
+  - 干净粒度扫描（4 workers，512 spp/帧）：
+    **10.54 / 13.57 / 32.88 / 40.96 / 59.39 s**（k=1/4/16/32/64），
+    启动占比 20/16/26/41/57%——复现旧值，报告用这一组。
+  - bistro_vespa 启动开销：**s = 15.53 s**，c = 27.2 ms/spp，R²=0.986
+    （1920×1080，spp 16/64/128/256，nthreads=8）。
+- 报告主线（系统实现/评测，不是预测模型）：Monte Carlo 采样可加 →
+  微任务 + 原子提交 + 加权合并 + 去中心 claim → 渐进交付、SIGKILL 恢复、
+  4 实例/模拟多机、多 session 合并。粒度扫描只作为“chunk 大小 vs 启动开销”
+  的实测 trade-off，报告里明确写的是 *not a predictive model*。
+- 仍然未测：真实抢占/MTTF（实例非抢占，kill 为合成）、跨机吞吐与逐位一致、
+  S3 提交延迟。
+
+## 100 帧序列调度（2026-12-12）
+
+- 资产：`sportscar-sky` 工业汽车场景，生成 **100 帧 dolly 序列**，480×270。
+- spec 支持 `"frames": {"start":0,"end":99}` + 场景 pattern；任务顺序 chunk→frame→tile，
+  实例的 claim 跨帧工作，不需要额外调度器。
+- 每帧 4 chunks × 8 spp = 32 spp；GT 48 spp；最终帧用 OIDN 降噪。
+- 可分：2 次随机 kill，**每次 100 帧都有完整画面**（24/32 spp）；最终 PSNR8 28.23 dB。
+- 可加：8/16/24/32 spp → 22.88 / 26.27 / 27.25 / **28.23 dB**。
+- 可恢复：三份残片 24.38/25.44/25.84 dB；恢复一份到 32 spp = **27.81 dB**；
+  两份残片相加到 40 spp = **27.92 dB**。
+- 总耗时 2184 s（36.4 分钟，含 GT/OIDN）；产物 `results/validation_sequence/`
+  （含 100 帧视频 `sportscar_100f_32spp.mp4`）。
+
 ## 关键决定
 
 1. **GPU 是主线**：spec 的 `render.extra_args` 带 `--gpu`，backend 无需改动；
